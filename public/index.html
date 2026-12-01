@@ -114,7 +114,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .view{padding-block:22px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1560px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .view.enter{animation:rise .35s ease both}
 @keyframes rise{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.emb .r1,.emb .r2,.lg-ring{animation:lgspin 14s linear infinite!important}.emb .r2{animation-direction:reverse!important;animation-duration:8s!important}}
 
 /* ---------- Building blocks ---------- */
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
@@ -1212,7 +1212,7 @@ function moveOS(id,to){
 }
 /* ---------- Autorizações de acesso ao Pontal ---------- */
 const PRAIAS=[["Praia 1","P1"],["Praia 2","P2"]];
-const FINALIDADES=["Ambulante","Morador","Prestador de serviço","Van de turismo","Pescador","Carga e descarga","Emergência / saúde","Evento autorizado"];
+const FINALIDADES=["Ambulante","Segurança","Pescador"];
 const AUTCFG={sig:"Maycon Victorino Cardoso",cargo:"Secretário Municipal de Mobilidade Urbana",verif:"mobilidadearraial.base44.app/verificar"};
 const AUT=[]; let autNext=1, autSel=null;
 const yy=String(NOW.getFullYear()).slice(-2);
@@ -1220,7 +1220,7 @@ const dISO=d=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
 const dBRs=s=>{if(!s)return "--/--/----";const [y,m,d]=s.split("-");return d+"/"+m+"/"+y};
 const normPlaca=s=>(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,7);
 function autCode(pref){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let c="";for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];return pref+"-"+c}
-function autStatus(a){if(a.revogada)return "Revogada";const today=dISO(new Date());if(a.ate<today)return "Vencida";if(a.de>today)return "Agendada";return "Ativa"}
+function autStatus(a){if(a.revogada)return "Revogada";const today=dISO(new Date());if(a.ate&&a.ate<today)return "Vencida";if(a.de>today)return "Agendada";return "Ativa"}
 function autDraft(){const f=id=>$(id)?$(id).value:"";const pr=PRAIAS.find(p=>p[0]===f("#aPraia"))||PRAIAS[0];
   return {num:pad2(autNext).padStart(3,"0")+"/"+yy,praia:pr[0],pref:pr[1],nome:f("#aNome").trim(),fin:f("#aFin"),de:f("#aDe"),ate:f("#aAte"),placa:normPlaca(f("#aPlaca")),veic:f("#aVeic").trim(),code:autDraft.code||(autDraft.code=autCode(pr[1])),draft:true}}
 function qrSVG(text){
@@ -1267,7 +1267,7 @@ function autTexto(a){
   const tl="evento" in a, L=[];
   L.push("PREFEITURA DE ARRAIAL DO CABO - RJ","SECRETARIA DE MOBILIDADE URBANA","");
   L.push((tl?"TRANSITO LIVRE":"ACESSO AO PONTAL")+" N. "+a.num);
-  L.push(a.revogada?"SITUACAO: REVOGADA":"VALIDA DE "+dBRs(a.de)+" ATE "+dBRs(a.ate));
+  L.push(a.revogada?"SITUACAO: REVOGADA":"VALIDA DE "+dBRs(a.de)+(a.ate?" ATE "+dBRs(a.ate):" - SEM DATA FINAL"));
   L.push("PLACA: "+(a.placa||"-")+(a.veic?" - "+a.veic.toUpperCase():""));
   if(tl){if(a.nome)L.push("MOTORISTA: "+a.nome.toUpperCase());L.push("FINALIDADE: "+(a.fin||"").toUpperCase());if(a.evento)L.push("EVENTO: "+a.evento.toUpperCase())}
   else{if(a.nome)L.push("MOTORISTA: "+a.nome.toUpperCase());L.push(a.praia.toUpperCase()+" - "+(a.fin||"").toUpperCase())}
@@ -1306,7 +1306,7 @@ function autRowsHTML(list,valid){
   if(!list.length) return `<div class="empty">${valid?"Nenhuma autorização válida no momento. Emita uma pelo formulário acima.":"Nenhuma autorização vencida ou revogada."}</div>`;
   const today=new Date(); 
   return `<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Nº</th><th>Placa</th><th>Responsável</th><th>Praia · finalidade</th><th>Validade</th><th>Situação</th><th></th></tr></thead><tbody>${list.map(a=>{const s=autStatus(a);const left=Math.ceil((new Date(a.ate+"T23:59:59")-today)/DAY);
-    const info=valid?(s==="Agendada"?"começa em "+dBRs(a.de):left<=7?"vence em "+left+(left===1?" dia":" dias"):"válida por "+left+" dias"):(a.revogada?"revogada":"não válida · venceu em "+dBRs(a.ate));
+    const info=valid?(s==="Agendada"?"começa em "+dBRs(a.de):!a.ate?"sem data final":left<=7?"vence em "+left+(left===1?" dia":" dias"):"válida por "+left+" dias"):(a.revogada?"revogada":"não válida"+(a.ate?" · venceu em "+dBRs(a.ate):""));
     return `<tr data-aut="${esc(a.num)}"><td class="num" style="font-weight:700">${esc(a.num)}<div class="t2" style="font-weight:500">por ${esc(a.criadoNome||"—")}</div></td><td><span class="plate">${esc(a.placa.slice(0,3))} ${esc(a.placa.slice(3))}</span></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.veic||"")}</div></td><td><div class="t1">${esc(a.praia)}</div><div class="t2">${esc(a.fin)}</div></td><td class="num" style="white-space:nowrap">${dBRs(a.de)} a ${dBRs(a.ate)}<div class="t2" style="${valid&&left<=7&&s!=="Agendada"?"color:var(--warn);font-weight:700":""}">${info}</div></td><td><span class="pill ${s==="Ativa"?"p-ok":s==="Revogada"?"p-crit":s==="Agendada"?"p-aberta":"p-cancel"}">${s}</span></td><td style="white-space:nowrap"><button class="btn sm" data-autpdf="${esc(a.num)}">${I(IC.dl)}PDF</button>${valid?` <button class="btn sm ghost danger" data-autrev="${esc(a.num)}">Revogar</button>`:a.revogada?` <button class="btn sm" data-autreat="${esc(a.num)}">Reativar</button>`:""} <button class="btn sm ghost danger" data-autdel="${esc(a.num)}">Excluir</button></td></tr>`}).join("")}</tbody></table></div>`;
 }
 function autTable(){
@@ -1339,7 +1339,7 @@ function autSection(){
       <label>Placa<input id="aPlaca" required placeholder="ABC1D23" maxlength="8"></label>
       <label>Veículo<input id="aVeic" placeholder="Marca e modelo"></label>
       <label>Válido a partir de<input id="aDe" type="date" required value="${de}"></label>
-      <label>Até<input id="aAte" type="date" required value="${ate}"></label>
+      <label>Até (opcional)<input id="aAte" type="date" value=""></label>
       <label>Nº da autorização<input id="aNum" type="number" min="1" value="${autNext}"></label>
       <label>Código<input id="aCode" readonly value=""></label>
       <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Emitir autorização</button>
@@ -1355,10 +1355,10 @@ function autBind(v){
   f.addEventListener("input",e=>{if(e.target.id==="aPlaca"){const p=e.target.selectionStart;e.target.value=normPlaca(e.target.value)}autSel=null;refresh()});
   f.addEventListener("submit",e=>{e.preventDefault();autSel=null;const a=autDraft();
     if(!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(a.placa)){toast("Placa inválida. Use o formato ABC1D23 ou ABC1234");$("#aPlaca").focus();return}
-    if(a.ate<a.de){toast("A data final precisa ser depois da data inicial");return}
+    if(a.ate&&a.ate<a.de){toast("A data final precisa ser depois da data inicial");return}
     if(AUT.some(x=>x.num===a.num)){toast("O nº "+a.num+" já foi usado. Ajuste o número");return}
     delete a.draft; a.emitida=Date.now(); a.criadoPor=SESS.me.email; a.criadoNome=SESS.me.nome; AUT.unshift(a); dbSet("aut",autKey(a.num),a); logAct("Autorizações","Emitiu autorização",a.num,a.placa+" · "+a.nome+" · "+a.praia+" · "+a.fin+" · até "+dBRs(a.ate)); autSel=a.num; autDraft.code=null; autNext++;
-    f.reset(); $("#aDe").value=dISO(NOW); $("#aAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+3,NOW.getDate())); $("#aNum").value=autNext; $("#aCode").value=(autDraft.code=autCode(PRAIAS[0][1]));
+    f.reset(); $("#aDe").value=dISO(NOW); $("#aAte").value=""; $("#aNum").value=autNext; $("#aCode").value=(autDraft.code=autCode(PRAIAS[0][1]));
     autTable(); autPreview(); toast("Autorização "+a.num+" emitida para "+a.placa)});
   $("#autPdfBtn").onclick=function(){if(!autSel){toast("Emita a autorização antes de baixar o PDF");return}saveAutPDF(autSel,this)};
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
@@ -1383,7 +1383,7 @@ document.querySelectorAll("img.pm-logo").forEach(i=>i.src=PMLOGO);document.query
 function pdfLogo(d,x,y,sz){d.setFillColor(255,255,255);d.circle(x+sz/2,y+sz/2,sz/2,"F");try{d.addImage(PMLOGO_F,"PNG",x,y,sz,sz)}catch(e){}}
 const PASSK={
   pontal:{cls:"",title:"Acesso ao Pontal",sub:"Autorização de acesso veicular às praias",side:"PONTAL DO ATALAIA · ARRAIAL DO CABO · RJ",bigL:"Motorista / responsável",big:a=>a.nome||"Nome do responsável",
-    tiles:a=>[["Praia de acesso",a.praia],["Finalidade",a.fin||""],["Válido a partir de",dBRs(a.de)],["Até",dBRs(a.ate),1]],
+    tiles:a=>[["Praia de acesso",a.praia],["Finalidade",a.fin||""],["Válido a partir de",dBRs(a.de)],["Até",a.ate?dBRs(a.ate):"A DEFINIR",1]],
     cond:["Válida apenas para a praia indicada neste documento.","Respeite as normas ambientais e de tráfego do Pontal.","Apresente à fiscalização quando solicitado.","Mantenha exposta no para-brisa do veículo autorizado."],
     legal:a=>["A Secretaria Municipal de Mobilidade Urbana de Arraial do Cabo, no uso de suas atribuições legais e em conformidade com o Código de Trânsito Brasileiro e demais normas municipais, ","AUTORIZA O ACESSO"," do veículo acima identificado à "+a.praia+", para "+(a.fin||"").toUpperCase()+"."],
     pdf:{acc:[31,85,214],acc2:[14,159,168],top:[[11,42,85],[31,85,214],[14,159,168]]}},
@@ -1760,7 +1760,7 @@ function subscribe(){
   const db=SESS.db;
   SUBS.push(db.collection("usuarios").onSnapshot(s=>{SESS.users=s.docs.map(d=>structuredClone(d.data()));if(SESS.me){const u=SESS.users.find(x=>ukey(x.email)===ukey(SESS.me.email));if(!u||u.ativo===false){logout(true);return}SESS.me={...SESS.me,nome:u.nome,perfil:u.perfil};refreshData()}},()=>{}));
   SUBS.push(db.collection("os").onSnapshot(s=>{OS.length=0;s.docs.forEach(d=>OS.push(osDe(structuredClone(d.data()))));OS.sort((a,b)=>b.aberta-a.aberta);refreshData()},()=>{}));
-  SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>autNext){autNext=mx+1;const n=$("#aNum");if(n&&!autSel)n.value=autNext}refreshData();fbAuto()},()=>{}));
+  SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1!==autNext&&!autSel){autNext=mx+1;const n=$("#aNum");if(n)n.value=autNext}else if(mx+1>autNext)autNext=mx+1;refreshData();fbAuto()},()=>{}));
   SUBS.push(db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData();fbAuto()},()=>{}));
   SUBS.push(db.doc("config/geral").onSnapshot(s=>{if(s.exists)Object.assign(AUTCFG,s.data())},()=>{}));
   SUBS.push(db.doc("config/seguranca").onSnapshot(s=>{const c=s.exists&&s.data()&&s.data().chave;
@@ -1769,7 +1769,7 @@ function subscribe(){
   SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v12";
+const APPV="v13";
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";

@@ -48,7 +48,7 @@ async function check(code){
     let cls,ic,st,msg;
     if(a.excluida){cls="bad";ic="✕";st="CANCELADA";msg="Esta autorização foi cancelada pela Prefeitura."}
     else if(a.revogada){cls="bad";ic="✕";st="REVOGADA";msg="Esta autorização foi revogada e não vale mais."}
-    else if(a.ate<t){cls="bad";ic="✕";st="VENCIDA";msg="O prazo desta autorização terminou em "+br(a.ate)+"."}
+    else if(a.ate&&a.ate<t){cls="bad";ic="✕";st="VENCIDA";msg="O prazo desta autorização terminou em "+br(a.ate)+"."}
     else if(a.de>t){cls="warn";ic="!";st="AINDA NÃO VÁLIDA";msg="Começa a valer em "+br(a.de)+"."}
     else{cls="ok";ic="✓";st="VÁLIDA";msg="Autorização dentro do prazo."}
     const upd=a.atualizado?new Date(a.atualizado).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"";
