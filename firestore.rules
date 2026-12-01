@@ -28,7 +28,8 @@ service cloud.firestore {
     }
 
     match /config/{c} {
-      allow read: if active();
+      // config/admin só diz se o primeiro acesso já foi feito; quem está logado precisa poder ver isso
+      allow read: if active() || (c == 'admin' && signedIn());
       allow write: if admin() || (c == 'admin' && bootstrapOk());
     }
 

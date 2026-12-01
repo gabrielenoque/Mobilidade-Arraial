@@ -1787,7 +1787,7 @@ async function onAuth(user){
   try{
     let snap=await db.doc("usuarios/"+ukey(email)).get(),u=snap.exists?snap.data():null;
     if(!u&&email===ADMIN_EMAIL){
-      const adm=await db.doc("config/admin").get().catch(()=>({exists:true}));
+      const adm=await db.doc("config/admin").get();
       if(!adm.exists){u={email:user.email,nome:"Mobilidade Urbana",perfil:"Administrador",ativo:true,criadoEm:Date.now(),criadoPor:user.email};
         await db.doc("usuarios/"+ukey(email)).set(u);await db.doc("config/admin").set({email:user.email,criadoEm:Date.now()})}}
     if(!u){SESS.msg="Este e-mail não está cadastrado no sistema. Fale com o administrador.";FA.signOut();return}
