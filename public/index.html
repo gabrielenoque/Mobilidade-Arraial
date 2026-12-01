@@ -1249,12 +1249,13 @@ function pdfPlate(d,x,y,w,h,placa){
 }
 const noAcc=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7E\n]/g,"");
 /* ===== Consulta pública: o QR abre /v e mostra a situação em tempo real ===== */
-const FB={host:"mobilidade-arraial.web.app",status:"",fila:Promise.resolve(),avisou:false};
+const FB={host:"mobilidade-arraial.web.app",status:"",fila:Promise.resolve(),avisou:false,ok:new Set()};
+function fbAuto(){[...AUT,...TL].forEach(a=>{if(a&&a.code&&!a.draft&&!FB.ok.has(a.code+"|"+!!a.revogada))fbPush(a,false)})};
 function fbSet(st,erro){FB.status=st;const el=document.getElementById("fbStatus");if(el){el.textContent=st;el.style.color=erro?"var(--crit)":"var(--ok)"}}
 function fbPush(a,del){
   if(!a||!a.code||a.draft||!SESS.db)return Promise.resolve();
   const reg={tipo:"evento" in a?"tl":"pontal",num:String(a.num||""),placa:String(a.placa||""),de:String(a.de||""),ate:String(a.ate||""),destino:String(a.praia||a.evento||""),revogada:!!a.revogada,excluida:!!del,atualizado:firebase.firestore.FieldValue.serverTimestamp()};
-  FB.fila=FB.fila.then(async()=>{try{await SESS.db.doc("verificacao/"+a.code).set(reg);FB.avisou=false;fbSet("Consulta pública sincronizada às "+new Date().toLocaleTimeString("pt-BR"))}
+  FB.fila=FB.fila.then(async()=>{try{await SESS.db.doc("verificacao/"+a.code).set(reg);FB.ok.add(a.code+"|"+reg.revogada);FB.avisou=false;fbSet("Consulta pública sincronizada às "+new Date().toLocaleTimeString("pt-BR"))}
     catch(e){const m=(e&&e.code)||"falha de rede";fbSet("Falha ao sincronizar a consulta pública ("+m+")",true);if(!FB.avisou){FB.avisou=true;toast("Não consegui atualizar a consulta pública do QR ("+m+")")}}});
   return FB.fila}
 async function fbSyncAll(){const L=[...AUT,...TL];if(!L.length){fbSet("Nada para sincronizar ainda");return}
@@ -1758,8 +1759,8 @@ function subscribe(){
   const db=SESS.db;
   SUBS.push(db.collection("usuarios").onSnapshot(s=>{SESS.users=s.docs.map(d=>structuredClone(d.data()));if(SESS.me){const u=SESS.users.find(x=>ukey(x.email)===ukey(SESS.me.email));if(!u||u.ativo===false){logout(true);return}SESS.me={...SESS.me,nome:u.nome,perfil:u.perfil};refreshData()}},()=>{}));
   SUBS.push(db.collection("os").onSnapshot(s=>{OS.length=0;s.docs.forEach(d=>OS.push(osDe(structuredClone(d.data()))));OS.sort((a,b)=>b.aberta-a.aberta);refreshData()},()=>{}));
-  SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>autNext){autNext=mx+1;const n=$("#aNum");if(n&&!autSel)n.value=autNext}refreshData()},()=>{}));
-  SUBS.push(db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData()},()=>{}));
+  SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>autNext){autNext=mx+1;const n=$("#aNum");if(n&&!autSel)n.value=autNext}refreshData();fbAuto()},()=>{}));
+  SUBS.push(db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData();fbAuto()},()=>{}));
   SUBS.push(db.doc("config/geral").onSnapshot(s=>{if(s.exists)Object.assign(AUTCFG,s.data())},()=>{}));
   SUBS.push(db.doc("config/seguranca").onSnapshot(s=>{const c=s.exists&&s.data()&&s.data().chave;
     if(c){if(c!==SEC.chave){SEC.chave=c;secRefresh()}}
