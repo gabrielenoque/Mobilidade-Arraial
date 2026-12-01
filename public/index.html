@@ -145,8 +145,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .empty{color:var(--muted);font-size:13px;padding:20px;text-align:center}
 
 /* Hero */
-.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px;color:#EAF2FF;background:linear-gradient(120deg,#0B2A5B 0%,#123C7C 55%,#0E6E86 100%);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
-.hero svg.waves{position:absolute;right:0;bottom:0;width:62%;height:100%;opacity:.5;pointer-events:none}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px;color:#EAF2FF;background:linear-gradient(100deg,rgba(6,22,48,.82) 0%,rgba(8,30,62,.55) 50%,rgba(8,30,62,.2) 100%),#0B2A5B url(/hero-bg.jpg) center 60%/cover no-repeat;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero svg.waves{position:absolute;right:0;bottom:0;width:62%;height:100%;opacity:.25;pointer-events:none}
 .hero h2{font-size:clamp(22px,2.4vw,30px);font-weight:700;line-height:1.15}
 .hero .date{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#9FC2EA;font-weight:700}
 .hero p{margin:8px 0 0;color:#C9DBF3;max-width:56ch;font-size:14.5px}
@@ -1769,7 +1769,7 @@ function subscribe(){
   SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v14";window.APPV=APPV;
+const APPV="v15";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1958,6 +1958,7 @@ window.addEventListener("hashchange",()=>route());
 
 /* ===== Parecer técnico com IA (rascunho) =====
    Chave guardada em config/ia (só usuários logados leem; só admin grava). Provedor fácil de trocar: IA.prov */
+const IA_ON=false; /* recurso desligado a pedido do Gabriel; mude para true para ativar */
 const IA={
   cfg:null,
   prov:{
@@ -2033,6 +2034,7 @@ function openParecer(tipo,x){
     d.save(fn)}}
 /* botões nos lugares certos */
 function iaBotoes(){
+  if(!IA_ON)return;
   const dr=document.querySelector("#drawer.on .dr-f");
   if(dr&&!dr.querySelector("[data-ia]")){const b=document.createElement("button");b.className="btn";b.dataset.ia="os";b.textContent="Gerar parecer técnico (IA)";dr.prepend(b)}
   [["autPdfBtn","pontal"],["tlPdfBtn","tl"]].forEach(([id,t])=>{const p=document.getElementById(id);if(p&&!p.parentNode.querySelector("[data-ia]")){const b=document.createElement("button");b.className="btn sm";b.dataset.ia=t;b.textContent="Parecer (IA)";b.style.marginRight="8px";p.parentNode.insertBefore(b,p)}})}
@@ -2045,10 +2047,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ia]");if(!
   if(!x){toast("Não encontrei o caso");return}openParecer(t,x)},true);
 /* Configurações: chave da IA (só administrador) */
 (function(){const cv=VIEWS.configuracoes,ca=VIEWS.configuracoes.after;
-  VIEWS.configuracoes=function(){let h=cv();if(!isAdmin())return h;
+  VIEWS.configuracoes=function(){let h=cv();if(!IA_ON||!isAdmin())return h;
     const card=`<section class="card s12"><div class="card-h"><div><h2>Inteligência artificial (parecer técnico)</h2><p>Cole aqui a chave do Google Gemini criada com a conta institucional. Ela fica salva no banco da Secretaria e só aparece para quem está logado. Nunca coloque a chave no GitHub.</p></div></div><div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Chave do Gemini<input id="iaKey" type="password" autocomplete="off" placeholder="Cole a chave para salvar ou trocar"></label><label>Modelo<input id="iaModel" value="gemini-2.5-flash"></label></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="iaSave">Salvar chave</button><button class="btn" id="iaTest">Testar</button><span id="iaSt" class="t2" style="font-weight:600"></span></div></section>`;
     return h.replace(/<\/div>\s*$/,card+"</div>")};
-  VIEWS.configuracoes.after=function(v){ca&&ca(v);if(!isAdmin())return;const st=t=>{const e=document.getElementById("iaSt");if(e)e.textContent=t};
+  VIEWS.configuracoes.after=function(v){ca&&ca(v);if(!IA_ON||!isAdmin())return;const st=t=>{const e=document.getElementById("iaSt");if(e)e.textContent=t};
     IA.load(true).then(c=>{if(c.chave){st("Chave salva (termina em …"+c.chave.slice(-4)+")");const m=document.getElementById("iaModel");if(m&&c.modelo)m.value=c.modelo}else st("Nenhuma chave salva ainda")});
     document.getElementById("iaSave").onclick=async()=>{const k=document.getElementById("iaKey").value.trim(),mo=document.getElementById("iaModel").value.trim()||"gemini-2.5-flash";
       const cur=await IA.load(true);if(!k&&!cur.chave){st("Cole a chave primeiro");return}
