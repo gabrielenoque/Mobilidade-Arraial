@@ -1768,7 +1768,7 @@ function subscribe(){
   SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v9";
+const APPV="v10";
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1793,7 +1793,7 @@ async function onAuth(user){
       u={email:user.email,nome:"Mobilidade Urbana",perfil:"Administrador",ativo:true,criadoEm:Date.now(),criadoPor:user.email};
       await db.doc("usuarios/"+ukey(email)).set(u);
       try{const adm=await db.doc("config/admin").get();if(!adm.exists)await db.doc("config/admin").set({email:user.email,criadoEm:Date.now()})}catch(_){}}
-    if(!u){SESS.msg="Este e-mail não está cadastrado no sistema. Fale com o administrador. ["+APPV+"]";FA.signOut();return}
+    if(!u){SESS.msg="O e-mail "+(user.email||"?")+" não está cadastrado no sistema. Fale com o administrador. ["+APPV+"]";FA.signOut();return}
     if(u.ativo===false){SESS.msg="Este usuário está desativado. Fale com o administrador.";FA.signOut();return}
     SESS.users=[structuredClone(u)];
     if(!SUBS.length)subscribe();
