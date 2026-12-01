@@ -1,18 +1,50 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Consulta pública do QR: qualquer pessoa lê UM registro pelo código,
-    // mas ninguém consegue listar todos. Só a conta do sistema grava.
+
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function myKey() { return myEmail().replace('[^a-z0-9]', '_'); }
+    function myDoc() { return get(/databases/$(database)/documents/usuarios/$(myKey())); }
+    function active() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/usuarios/$(myKey()))
+        && myDoc().data.ativo != false;
+    }
+    function admin() { return active() && myDoc().data.perfil == 'Administrador'; }
+
+    // Primeiro acesso: só o e-mail do administrador da Secretaria, e só uma vez
+    function bootstrapOk() {
+      return signedIn()
+        && myEmail() == 'secmobilidadeurbana@gmail.com'
+        && !exists(/databases/$(database)/documents/config/admin);
+    }
+
+    match /usuarios/{u} {
+      allow read: if active() || (signedIn() && u == myKey());
+      allow create: if admin()
+        || (bootstrapOk() && u == myKey() && request.resource.data.perfil == 'Administrador');
+      allow update, delete: if admin();
+    }
+
+    match /config/{c} {
+      allow read: if active();
+      allow write: if admin() || (c == 'admin' && bootstrapOk());
+    }
+
+    match /os/{id}         { allow read, write: if active(); }
+    match /aut/{id}        { allow read, write: if active(); }
+    match /tl/{id}         { allow read, write: if active(); }
+    match /log/{id}        { allow read: if active(); allow create: if active(); allow update, delete: if false; }
+
+    // Consulta pública do QR: qualquer pessoa lê UM registro pelo código; ninguém lista todos.
     match /verificacao/{code} {
       allow get: if true;
       allow list: if false;
-      allow create, update: if request.auth != null
-        && request.auth.token.email == 'sistema@mobilidade-arraial.app'
-        && code.matches('^[A-Z0-9]{2}-[A-Z0-9]{6}$');
+      allow create, update: if active() && code.matches('^[A-Z0-9]{2}-[A-Z0-9]{6}$');
       allow delete: if false;
     }
-    match /{document=**} {
-      allow read, write: if false;
-    }
+
+    match /{document=**} { allow read, write: if false; }
   }
 }
