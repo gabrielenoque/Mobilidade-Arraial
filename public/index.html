@@ -518,7 +518,8 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 @media (max-width:1280px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis>:last-child{grid-column:span 2}.s3{grid-column:span 6}.s4{grid-column:span 6}.s5,.s7,.s8{grid-column:span 12}.stat-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1000px){
   .sb{transform:translateX(-100%);width:264px!important}
-  .app.open .sb{transform:none}
+  .app.open .sb{transform:none;z-index:65}
+  .nav{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
   .app.compact .brand-txt,.app.compact .nav-sec,.app.compact .nav a span,.app.compact .nav .badge,.app.compact .me div,.app.compact .stripe{display:revert}
   .app.compact .nav a{justify-content:flex-start}
   .main,.app.compact .main{margin-left:0}
@@ -1768,7 +1769,7 @@ function subscribe(){
   SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v11";
+const APPV="v12";
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
