@@ -1891,14 +1891,16 @@ VIEWS.usuarios=function(){
   return `<div class="grid">
   <section class="card s8"><div class="card-h"><div><h2>Usuários com acesso</h2><p>${U.length} ${U.length===1?"usuário":"usuários"} · ${U.filter(u=>u.ativo!==false).length} ativos</p></div></div>
   <div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Usuário</th><th>Perfil</th><th>Último acesso</th><th>Situação</th><th></th></tr></thead><tbody>${U.map((u,i)=>`<tr style="cursor:default"><td><div style="display:flex;align-items:center;gap:10px"><span class="av" style="background:${colors[i%colors.length]};width:32px;height:32px;font-size:12px">${esc(u.nome.split(/\s+/).map(s=>s[0]).slice(0,2).join("").toUpperCase())}</span><div><div class="t1">${esc(u.nome)}${ukey(u.email)===ukey(SESS.me.email)?' <span style="color:var(--accent-strong);font-size:11px">(você)</span>':""}</div><div class="t2">${esc(u.email)}</div></div></div></td><td>${esc(u.perfil)}</td><td style="white-space:nowrap;color:var(--muted)">${last(u.email)}</td><td><span class="pill ${u.ativo!==false?"p-ok":"p-cancel"}">${u.ativo!==false?"Ativo":"Inativo"}</span></td><td>${isAdmin()&&ukey(u.email)!==ukey(SESS.me.email)?`<button class="btn sm ghost ${u.ativo!==false?"danger":""}" data-utog="${esc(u.email)}">${u.ativo!==false?"Desativar":"Reativar"}</button>`:""}</td></tr>`).join("")}</tbody></table></div></section>
-  <section class="card s4"><div class="card-h"><div><h2>${isAdmin()?"Adicionar ou redefinir usuário":"Alterar minha senha"}</h2><p>${isAdmin()?"Se o e-mail já existir, o perfil é atualizado e enviamos um link para a pessoa criar nova senha":"Informe a nova senha duas vezes"}</p></div></div>
+  <section class="card s4"><div class="card-h"><div><h2>${isAdmin()?"Cadastrar usuário de login":"Alterar minha senha"}</h2><p>${isAdmin()?"Preencha nome, e-mail, perfil e uma senha provisória (mín. 6) para criar o login aqui mesmo. Se o e-mail já foi criado no Firebase, deixe a senha em branco: só liberamos o acesso":"Informe a nova senha duas vezes"}</p></div></div>
     <form class="aut-form" id="uForm" autocomplete="off">
       ${isAdmin()?`<label class="full">Nome<input id="uNome" required></label><label class="full">E-mail<input id="uEmail" type="email" required></label><label class="full">Perfil<select id="uPerfil"><option>Operador</option><option>Fiscal</option><option>Administrador</option></select></label>`:""}
-      <label>Senha${isAdmin()?" provisória (só para usuário novo)":""}<input id="uPass" type="password" minlength="6" autocomplete="new-password"></label>
+      <label>Senha${isAdmin()?" provisória (em branco se o login já existe no Firebase)":""}<input id="uPass" type="password" minlength="6" autocomplete="new-password"></label>
       <label>Confirmar<input id="uPass2" type="password" minlength="6" autocomplete="new-password"></label>
-      <button class="btn pri full" type="submit" style="justify-content:center">${isAdmin()?"Salvar usuário":"Alterar senha"}</button></form></section></div>`;
+      <button class="btn pri full" type="submit" style="justify-content:center">${isAdmin()?"Cadastrar usuário":"Alterar senha"}</button><div class="full" id="uMsg" role="status" style="font-size:13px;line-height:1.45"></div></form></section></div>`;
 };
+const AUTHERR={"auth/operation-not-allowed":"O login por E-mail/Senha está desativado no Firebase (Authentication › Método de login).","auth/weak-password":"Senha fraca: use pelo menos 6 caracteres.","auth/invalid-email":"E-mail inválido.","auth/network-request-failed":"Sem conexão com a internet.","auth/too-many-requests":"Muitas tentativas. Aguarde alguns minutos.","permission-denied":"Sem permissão para salvar. Entre como Administrador.","auth/admin-restricted-operation":"O cadastro de contas está bloqueado no Firebase (Authentication › Configurações › Ações do usuário)."};
 VIEWS.usuarios.after=function(v){
+  const msg=(t,ok)=>{const m=$("#uMsg");if(m){m.textContent=t;m.style.color=ok?"var(--ok)":"var(--crit)"}};
   $("#uForm").onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector("button[type=submit]");
     const p1=$("#uPass").value,p2=$("#uPass2").value;
     if(p1!==p2){toast("As senhas não conferem");return}
@@ -1906,17 +1908,17 @@ VIEWS.usuarios.after=function(v){
     try{
     if(isAdmin()){const email=$("#uEmail").value.trim(),ex=SESS.users.find(x=>ukey(x.email)===ukey(email));
       if(!ex){
-        if(p1.length<6){toast("Informe uma senha provisória com pelo menos 6 caracteres");return}
-        const sec=firebase.apps.find(a=>a.name==="sec")||firebase.initializeApp(FBCFG,"sec");
+        if(p1&&p1.length<6){toast("A senha provisória precisa ter pelo menos 6 caracteres");return}
+        if(p1){const sec=firebase.apps.find(a=>a.name==="sec")||firebase.initializeApp(FBCFG,"sec");
         try{await sec.auth().createUserWithEmailAndPassword(email,p1);await sec.auth().signOut()}
-        catch(x){if(!(x&&x.code==="auth/email-already-in-use")){toast("Não foi possível criar o acesso ("+(x&&x.code||"erro")+")");return}await sec.auth().signOut().catch(()=>{})}
+        catch(x){if(!(x&&x.code==="auth/email-already-in-use")){{const c=x&&x.code||"erro";msg((AUTHERR[c]||"Não foi possível criar o acesso.")+" ["+c+"]");toast("Não foi possível criar o acesso");return}}await sec.auth().signOut().catch(()=>{})}}
       }
       const u={...(ex||{criadoEm:Date.now(),criadoPor:SESS.me.email}),email,nome:$("#uNome").value.trim(),perfil:$("#uPerfil").value,ativo:true};
       delete u.salt;delete u.hash;
       await dbSet("usuarios",ukey(email),u);
       if(ex&&p1){try{await FA.sendPasswordResetEmail(email)}catch(_){}}
       logAct("Usuários",ex?"Atualizou usuário":"Criou usuário",email,u.perfil);
-      toast(ex?(p1?"Usuário atualizado e link de nova senha enviado por e-mail":"Usuário atualizado"):"Usuário criado. Passe a senha provisória para "+u.nome);
+      {const t=ex?(p1?"Usuário atualizado e link de nova senha enviado por e-mail":"Usuário atualizado"):"Usuário criado. Passe a senha provisória para "+u.nome;toast(t);msg(t+" ("+email+")",true)}
     }else{
       if(p1.length<6){toast("Informe a nova senha com pelo menos 6 caracteres");return}
       try{await FA.currentUser.updatePassword(p1)}catch(x){toast(x&&x.code==="auth/requires-recent-login"?"Por segurança, saia e entre de novo antes de trocar a senha":"Não foi possível alterar a senha ("+(x&&x.code||"erro")+")");return}
