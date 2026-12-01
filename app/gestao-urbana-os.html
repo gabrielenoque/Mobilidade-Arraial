@@ -1157,9 +1157,15 @@ VIEWS.configuracoes=function(){
    <section class="card s12"><div class="card-h"><div><h2>Autorizações do Pontal</h2><p>Quem assina as autorizações de acesso e o endereço impresso junto ao QR Code</p></div></div>
      <div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>Signatário<input id="c-sig" value="${esc(AUTCFG.sig)}"></label><label>Cargo<input id="c-cargo" value="${esc(AUTCFG.cargo)}"></label></div>
      <button class="btn pri" id="saveCfg" style="align-self:flex-start">Salvar alterações</button></section>
+   <section class="card s12"><div class="card-h"><div><h2>Consulta pública do QR (Firebase)</h2><p>O QR Code das autorizações abre <b>${esc(FB.host)}/v</b> e mostra se a autorização está válida, vencida ou revogada em tempo real. Informe o login que o sistema usa para atualizar essa consulta (conta criada no Firebase Authentication).</p></div></div>
+     <div class="form" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>E-mail da conta do sistema<input id="fb-email" value="${esc(FB.email)}" placeholder="sistema@mobilidade-arraial.app" autocomplete="off"></label><label>Senha<input id="fb-senha" type="password" value="" placeholder="${FB.senha?"•••••• (salva)":"senha da conta"}" autocomplete="new-password"></label></div>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="fbSave">Salvar e sincronizar tudo</button><span id="fbStatus" class="t2" style="font-weight:600">${esc(FB.status||"")}</span></div></section>
   </div>`;
 };
 VIEWS.configuracoes.after=function(){
+  $("#fbSave").onclick=async()=>{const e=$("#fb-email").value.trim(),sn=$("#fb-senha").value;if(!e){toast("Informe o e-mail da conta do sistema");return}
+    FB.email=e;if(sn)FB.senha=sn;FB.tok="";FB.exp=0;if(!FB.senha){toast("Informe a senha da conta do sistema");return}
+    dbSet("config","firebase",{email:FB.email,senha:FB.senha});logAct("Sistema","Configurou a consulta pública do QR","",FB.email);await fbSyncAll()};
   $("#saveCfg").onclick=()=>{AUTCFG.sig=$("#c-sig").value.trim()||AUTCFG.sig;AUTCFG.cargo=$("#c-cargo").value.trim()||AUTCFG.cargo;AUTCFG.verif=($("#c-ver")?.value||"").trim().replace(/^https?:\/\//,"")||AUTCFG.verif;dbSet("config","geral",{...AUTCFG});logAct("Sistema","Alterou configurações das autorizações","",AUTCFG.sig);toast("Alterações aplicadas às próximas autorizações e PDFs")};
 };
 
@@ -1238,7 +1244,33 @@ function pdfPlate(d,x,y,w,h,placa){
   d.setFontSize(h*.24);d.text("BR",x+2.5,y+h-2.2);
 }
 const noAcc=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7E\n]/g,"");
-function autURL(a){
+/* ===== Consulta pública (Firebase): o QR abre uma página que mostra a situação em tempo real ===== */
+const FB={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",projectId:"mobilidade-arraial",host:"mobilidade-arraial.web.app",email:"",senha:"",tok:"",exp:0,status:"",fila:Promise.resolve(),avisou:false};
+const FBDOC=c=>`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/verificacao/${encodeURIComponent(c)}`;
+function fbSet(st,erro){FB.status=st;const el=document.getElementById("fbStatus");if(el){el.textContent=st;el.style.color=erro?"var(--crit)":"var(--ok)"}}
+async function fbToken(){
+  if(!FB.email||!FB.senha)throw new Error("Configure o acesso em Configurações › Consulta pública");
+  if(FB.tok&&Date.now()<FB.exp)return FB.tok;
+  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+FB.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:FB.email,password:FB.senha,returnSecureToken:true})});
+  const j=await r.json();if(!r.ok)throw new Error("Login do Firebase recusado ("+(j.error&&j.error.message||r.status)+")");
+  FB.tok=j.idToken;FB.exp=Date.now()+(+j.expiresIn||3600)*1000-120000;return FB.tok}
+function fbCampos(a,del){const S=v=>({stringValue:String(v==null?"":v)});
+  return {fields:{tipo:S("evento" in a?"tl":"pontal"),num:S(a.num),placa:S(a.placa),de:S(a.de),ate:S(a.ate),destino:S(a.praia||a.evento||""),revogada:{booleanValue:!!a.revogada},excluida:{booleanValue:!!del},atualizado:{timestampValue:new Date().toISOString()}}}}
+function fbPush(a,del){
+  if(!a||!a.code||a.draft)return Promise.resolve();
+  if(!FB.email||!FB.senha){fbSet("Consulta pública não configurada",true);return Promise.resolve()}
+  FB.fila=FB.fila.then(async()=>{try{
+    const t=await fbToken();
+    const r=await fetch(FBDOC(a.code),{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(fbCampos(a,del))});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error((j.error&&j.error.message)||("erro "+r.status))}
+    FB.avisou=false;fbSet("Consulta pública sincronizada às "+new Date().toLocaleTimeString("pt-BR"))
+  }catch(e){const m=e&&e.message||"falha de rede";fbSet("Falha ao sincronizar a consulta pública: "+m,true);if(!FB.avisou){FB.avisou=true;toast("Não consegui atualizar a consulta pública do QR: "+m)}}});
+  return FB.fila}
+async function fbSyncAll(){const L=[...AUT,...TL];if(!L.length){fbSet("Nada para sincronizar ainda");return}
+  fbSet("Sincronizando "+L.length+" autorizações…");for(const a of L)await fbPush(a,false);
+  if(!FB.status.startsWith("Falha"))fbSet("Todas as "+L.length+" autorizações estão na consulta pública ("+new Date().toLocaleTimeString("pt-BR")+")")}
+function autURL(a){return "https://"+FB.host+"/v?c="+encodeURIComponent(a.code||"")}
+function autTexto(a){
   const tl="evento" in a, L=[];
   L.push("PREFEITURA DE ARRAIAL DO CABO - RJ","SECRETARIA DE MOBILIDADE URBANA","");
   L.push((tl?"TRANSITO LIVRE":"ACESSO AO PONTAL")+" N. "+a.num);
@@ -1287,7 +1319,7 @@ function autRowsHTML(list,valid){
 function autTable(){
   if(!$("#autValid")) return;
   const v=AUT.filter(autIsValid), n=AUT.filter(a=>!autIsValid(a));
-  $("#autValid").innerHTML=autRowsHTML(v,true); $("#autInvalid").innerHTML=autRowsHTML(n,false);
+  $("#autValid").innerHTML=autRowsHTML(v,true); $("#autInvalid").innerHTML=autRowsHTML(n,false);restoreArmed();
   $("#autVc").textContent=v.length+(v.length===1?" válida":" válidas"); $("#autIc").textContent=n.length+(n.length===1?" não válida":" não válidas");
   const soon=v.filter(a=>autStatus(a)==="Ativa"&&(new Date(a.ate+"T23:59:59")-new Date())/DAY<=7).length;
   $("#autStats").innerHTML=mini("Autorizações válidas",v.length,"podem acessar o Pontal hoje")+mini("Vencem em 7 dias",soon,"avise o titular para renovar")+mini("Não válidas",n.length,"vencidas ou revogadas")+mini("Emitidas",AUT.length,"desde a implantação");
@@ -1336,11 +1368,11 @@ function autBind(v){
     f.reset(); $("#aDe").value=dISO(NOW); $("#aAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+3,NOW.getDate())); $("#aNum").value=autNext; $("#aCode").value=(autDraft.code=autCode(PRAIAS[0][1]));
     autTable(); autPreview(); toast("Autorização "+a.num+" emitida para "+a.placa)});
   $("#autPdfBtn").onclick=function(){if(!autSel){toast("Emita a autorização antes de baixar o PDF");return}saveAutPDF(autSel,this)};
-  v.addEventListener("click",e=>{
+  if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
     const pb=e.target.closest("[data-autpdf]");if(pb){e.stopPropagation();saveAutPDF(pb.dataset.autpdf,pb);return}
     const rv=e.target.closest("[data-autrev]");if(rv){e.stopPropagation();const a=AUT.find(x=>x.num===rv.dataset.autrev);a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("aut",autKey(a.num),a);logAct("Autorizações","Revogou autorização",a.num,a.placa+" · "+a.nome);autTable();if(autSel===a.num)autPreview();toast("Autorização "+a.num+" revogada");return}
     const ra=e.target.closest("[data-autreat]");if(ra){e.stopPropagation();const a=AUT.find(x=>x.num===ra.dataset.autreat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("aut",autKey(a.num),a);logAct("Autorizações","Reativou autorização",a.num,a.placa+" · "+a.nome);autTable();if(autSel===a.num)autPreview();toast(autIsValid(a)?"Autorização "+a.num+" ativa novamente":"Autorização "+a.num+" reativada, mas o prazo já venceu");return}
-    const dl=e.target.closest("[data-autdel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=AUT.findIndex(x=>x.num===dl.dataset.autdel);if(i<0)return;const a=AUT[i];AUT.splice(i,1);dbDel("aut",autKey(a.num));logAct("Autorizações","Excluiu autorização",a.num,a.placa+" · "+a.nome);if(autSel===a.num){autSel=null;refresh()}autTable();toast("Autorização "+a.num+" excluída");return}
+    const dl=e.target.closest("[data-autdel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=AUT.findIndex(x=>x.num===dl.dataset.autdel);if(i<0)return;const a=AUT[i];AUT.splice(i,1);fbPush(a,true);dbDel("aut",autKey(a.num));logAct("Autorizações","Excluiu autorização",a.num,a.placa+" · "+a.nome);if(autSel===a.num){autSel=null;refresh()}autTable();toast("Autorização "+a.num+" excluída");return}
     if(e.target.id==="autNew"){e.preventDefault();autSel=null;refresh();return}
     const row=e.target.closest("[data-aut]");if(row){autSel=row.dataset.aut;autPreview();$("#autPrev").scrollIntoView({behavior:"smooth",block:"center"})}
   });
@@ -1544,7 +1576,7 @@ function tlRowsHTML(list,valid){
 function tlTable(){
   if(!$("#tlValid")) return;
   const v=TL.filter(autIsValid), n=TL.filter(a=>!autIsValid(a));
-  $("#tlValid").innerHTML=tlRowsHTML(v,true); $("#tlInvalid").innerHTML=tlRowsHTML(n,false);
+  $("#tlValid").innerHTML=tlRowsHTML(v,true); $("#tlInvalid").innerHTML=tlRowsHTML(n,false);restoreArmed();
   $("#tlVc").textContent=v.length+(v.length===1?" válida":" válidas"); $("#tlIc").textContent=n.length+(n.length===1?" não válida":" não válidas");
   const soon=v.filter(a=>autStatus(a)==="Ativa"&&(new Date(a.ate+"T23:59:59")-new Date())/DAY<=7).length;
   $("#tlStats").innerHTML=mini("Trânsito Livre válidas",v.length,"podem circular hoje")+mini("Vencem em 7 dias",soon,"avise o órgão para renovar")+mini("Não válidas",n.length,"vencidas ou revogadas")+mini("Emitidas",TL.length,"desde a implantação");
@@ -1596,11 +1628,11 @@ VIEWS.transito.after=function(v){
     tlSel=a.num; tlDraft.code=null; tlNext++; f.reset(); $("#tDe").value=dISO(new Date()); $("#tAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate())); $("#tNum").value=tlNext; $("#tCode").value=(tlDraft.code=autCode("TL"));
     tlTable(); tlPreview(); toast("Trânsito Livre "+a.num+" emitido para "+a.placa)});
   $("#tlPdfBtn").onclick=function(){if(!tlSel){toast("Emita a autorização antes de baixar o PDF");return}saveTlPDF(tlSel,this)};
-  v.addEventListener("click",e=>{
+  if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
     const pb=e.target.closest("[data-tlpdf]");if(pb){e.stopPropagation();saveTlPDF(pb.dataset.tlpdf,pb);return}
     const rv=e.target.closest("[data-tlrev]");if(rv){e.stopPropagation();const a=TL.find(x=>x.num===rv.dataset.tlrev);a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("tl",autKey(a.num),a);logAct("Trânsito Livre","Revogou Trânsito Livre",a.num,a.placa);tlTable();if(tlSel===a.num)tlPreview();toast("Trânsito Livre "+a.num+" revogado");return}
     const ra=e.target.closest("[data-tlreat]");if(ra){e.stopPropagation();const a=TL.find(x=>x.num===ra.dataset.tlreat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("tl",autKey(a.num),a);logAct("Trânsito Livre","Reativou Trânsito Livre",a.num,a.placa);tlTable();if(tlSel===a.num)tlPreview();toast(autIsValid(a)?"Trânsito Livre "+a.num+" ativo novamente":"Trânsito Livre "+a.num+" reativado, mas o prazo já venceu");return}
-    const dl=e.target.closest("[data-tldel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=TL.findIndex(x=>x.num===dl.dataset.tldel);if(i<0)return;const a=TL[i];TL.splice(i,1);dbDel("tl",autKey(a.num));logAct("Trânsito Livre","Excluiu Trânsito Livre",a.num,a.placa);if(tlSel===a.num){tlSel=null;refresh()}tlTable();toast("Trânsito Livre "+a.num+" excluído");return}
+    const dl=e.target.closest("[data-tldel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=TL.findIndex(x=>x.num===dl.dataset.tldel);if(i<0)return;const a=TL[i];TL.splice(i,1);fbPush(a,true);dbDel("tl",autKey(a.num));logAct("Trânsito Livre","Excluiu Trânsito Livre",a.num,a.placa);if(tlSel===a.num){tlSel=null;refresh()}tlTable();toast("Trânsito Livre "+a.num+" excluído");return}
     if(e.target.id==="tlNew"){e.preventDefault();tlSel=null;refresh();return}
     const row=e.target.closest("[data-tl]");if(row){tlSel=row.dataset.tl;tlPreview();$("#tlPrev").scrollIntoView({behavior:"smooth",block:"center"})}
   });
@@ -1700,8 +1732,13 @@ function dbDel(col,id){
   if(!SESS.db) return Promise.resolve();
   return SESS.db.doc(col+"/"+id).delete().catch(e=>{toast("Não foi possível excluir no banco ("+(e&&e.code||"erro")+")")});
 }
-function armDelete(btn){if(btn.dataset.armed){return true}btn.dataset.armed="1";const t=btn.textContent;btn.textContent="Confirmar exclusão";setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=t}},4000);return false}
+const ARMED={};
+function armDelete(btn){const k=btn.dataset.autdel||btn.dataset.tldel||"",t=Date.now();
+  if(btn.dataset.armed||(k&&ARMED[k]&&t-ARMED[k]<4000)){delete ARMED[k];return true}
+  ARMED[k]=t;btn.dataset.armed="1";const lb=btn.textContent;btn.textContent="Confirmar exclusão";setTimeout(()=>{if(btn.isConnected&&btn.dataset.armed){delete btn.dataset.armed;btn.textContent=lb}},4000);return false}
+function restoreArmed(root){const t=Date.now();(root||document).querySelectorAll("[data-autdel],[data-tldel]").forEach(b=>{const k=b.dataset.autdel||b.dataset.tldel;if(ARMED[k]&&t-ARMED[k]<4000){b.dataset.armed="1";b.textContent="Confirmar exclusão"}})}
 function dbSet(col,id,data){
+  if(col==="aut"||col==="tl")fbPush(data,false);
   if(!SESS.db) return Promise.resolve();
   return SESS.db.doc(col+"/"+id).set(data).catch(e=>{toast("Não foi possível salvar no banco ("+(e&&e.code||"erro")+"). Verifique se você tem permissão de edição.")});
 }
@@ -1731,6 +1768,7 @@ function subscribe(){
   db.collection("os").onSnapshot(s=>{OS.length=0;s.docs.forEach(d=>OS.push(osDe(structuredClone(d.data()))));OS.sort((a,b)=>b.aberta-a.aberta);refreshData()},()=>{});
   db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>autNext){autNext=mx+1;const n=$("#aNum");if(n&&!autSel)n.value=autNext}refreshData()},()=>{});
   db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData()},()=>{});
+  db.doc("config/firebase").onSnapshot(s=>{if(s.exists){const d=s.data();if((d.email||"")!==FB.email||(d.senha||"")!==FB.senha){FB.email=d.email||"";FB.senha=d.senha||"";FB.tok="";FB.exp=0}}},()=>{});
   db.doc("config/geral").onSnapshot(s=>{if(s.exists)Object.assign(AUTCFG,s.data())},()=>{});
   db.doc("config/seguranca").onSnapshot(s=>{const c=s.exists&&s.data()&&s.data().chave;
     if(c){if(c!==SEC.chave){SEC.chave=c;secRefresh()}}
@@ -1870,7 +1908,7 @@ VIEWS.usuarios.after=function(v){
       Object.assign(ex,{salt,hash}); await dbSet("usuarios",ukey(ex.email),ex); logAct("Usuários","Alterou a própria senha",ex.email,""); toast("Senha alterada")}
     e.target.reset(); if(!SESS.db) route(true);
   };
-  v.addEventListener("click",async e=>{const b=e.target.closest("[data-utog]");if(!b||!isAdmin())return;const u=SESS.users.find(x=>ukey(x.email)===ukey(b.dataset.utog));if(!u)return;
+  if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=async e=>{const b=e.target.closest("[data-utog]");if(!b||!isAdmin())return;const u=SESS.users.find(x=>ukey(x.email)===ukey(b.dataset.utog));if(!u)return;
     u.ativo=u.ativo===false; await dbSet("usuarios",ukey(u.email),u); logAct("Usuários",u.ativo?"Reativou usuário":"Desativou usuário",u.email,""); toast(u.ativo?"Usuário reativado":"Usuário desativado"); if(!SESS.db) route(true)});
 };
 
