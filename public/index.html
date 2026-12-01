@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#071326">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#071326"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" href="/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gestão Urbana"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>*,*::before,*::after{box-sizing:border-box}html,body{margin:0;padding:0}</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -465,7 +465,7 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 .lg-card .btn.pri{height:46px;justify-content:center;font-size:14px;margin-top:4px}
 #lgBody{display:flex;flex-direction:column;gap:18px}
 .lg-err{color:var(--crit);font-size:13px;min-height:18px}
-.lg-note{font-size:12px;color:var(--lg-faint);text-align:center}
+.inst-btn{display:none;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:10px 14px;border-radius:11px;border:1px solid rgba(79,217,245,.45);background:rgba(79,217,245,.1);color:#4FD9F5;font:600 13px var(--f-body,inherit);cursor:pointer}.inst-btn:hover{background:rgba(79,217,245,.2)}.inst-btn.on{display:flex}.inst-help{display:none;position:fixed;inset:0;z-index:9999;background:rgba(3,8,18,.7);place-items:center;padding:20px}.inst-help.on{display:grid}.inst-help>div{max-width:380px;background:#0b1d38;color:#e8f1ff;border:1px solid rgba(79,217,245,.4);border-radius:16px;padding:22px;font-size:14px;line-height:1.5}.inst-help h3{margin:0 0 10px;font-size:17px}.inst-help button{margin-top:14px;width:100%;padding:10px;border-radius:10px;border:0;background:#4FD9F5;color:#04101f;font-weight:700}.lg-note{font-size:12px;color:var(--lg-faint);text-align:center}
 .me .logout{margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.14);color:var(--brand-fg);border-radius:9px;width:32px;height:32px;display:grid;place-items:center;flex:none}
 .me .logout:hover{border-color:#FF5C7A;color:#FF5C7A}
 .app.compact .me .logout{display:none}
@@ -692,7 +692,7 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
     </div>
     <div class="stripe"></div>
     <nav class="nav" id="nav"></nav>
-    <div class="me" id="meBox"></div>
+    <button type="button" class="inst-btn" data-install><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar app</button><div class="me" id="meBox"></div>
   </aside>
 
   <div class="main">
@@ -711,8 +711,8 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
 <div class="login" id="login"><svg class="lg-map" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M420 -20 L440 60 L520 90 L560 70 L610 120 L590 170 L640 210 L700 190 L720 240 L690 300 L740 340 L720 400 L760 450 L730 520 L790 560 L840 540 L880 590 L960 600 L1010 560 L1080 580 L1100 520 L1170 500 L1230 540 L1300 520 L1350 470 L1420 480 L1470 430 L1540 440 L1620 400"/><path d="M-20 520 L120 560 L260 610 L380 640 L470 700 L560 720 L620 790 L700 800 L760 860 L820 850 L880 920 L960 940 L1000 1020"/><path d="M1060 640 L1110 700 L1180 690 L1230 740 L1300 730 L1340 790 L1420 800 L1470 860 L1560 870 L1620 900" opacity=".7"/></svg><div class="lg-card">
   <div class="lg-head"><div class="emb lg-emb"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="r1" cx="60" cy="60" r="57" fill="none" stroke="#4FD9F5" stroke-width="1.6" stroke-dasharray="1.4 3.6" opacity=".85"/><g class="r2"><circle cx="60" cy="60" r="49" fill="none" stroke="#E9DCC3" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="-205.3"/><circle cx="60" cy="60" r="49" fill="none" stroke="#E3122E" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="0"/><circle cx="60" cy="60" r="49" fill="none" stroke="#1F8AE0" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="-102.6"/></g></svg><div class="emb-c"><img class="pm-crest" alt="Brasão de Arraial do Cabo"></div><i class="emb-dot"></i></div><div class="lg-tt"><b>Mobilidade</b><span>Urbana</span><small>Gestão Urbana OS · Arraial do Cabo</small></div><button class="iconbtn" id="lgTheme" type="button" aria-label="Alternar tema claro/escuro" title="Modo claro / escuro"></button></div>
   <div id="lgBody"><div><h2>Conectando…</h2><p>Carregando usuários do banco da Secretaria.</p></div></div>
-  <div class="lg-note" id="lgNote"></div></div></div>
-<div class="scrim" id="scrim"></div>
+  <button type="button" class="inst-btn" data-install><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar app</button><div class="lg-note" id="lgNote"></div></div></div>
+<div class="inst-help" id="instHelp"><div><h3>Instalar o app</h3><div id="instTxt"></div><button type="button" onclick="document.getElementById('instHelp').classList.remove('on')">Entendi</button></div></div><div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Detalhes da OS"></aside>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <form id="osForm" style="padding:22px 24px;display:flex;flex-direction:column;gap:18px">
@@ -1953,4 +1953,16 @@ initStore();
 })();
 </script>
 
-</body></html>
+<script>
+(function(){var dp=null,st=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function show(){if(st)return;document.querySelectorAll("[data-install]").forEach(function(b){b.classList.add("on")})}
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;show()});
+addEventListener("appinstalled",function(){st=true;document.querySelectorAll("[data-install]").forEach(function(b){b.classList.remove("on")})});
+if(!st)show();
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-install]");if(!b)return;
+if(dp){dp.prompt();dp.userChoice.finally(function(){dp=null});return}
+var t=ios?'No iPhone/iPad, abra este site no <b>Safari</b>, toque no botão <b>Compartilhar</b> (quadrado com seta) e escolha <b>Adicionar à Tela de Início</b>.':'Abra o menu do navegador (⋮) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No computador, use o ícone de instalar na barra de endereço.';
+document.getElementById("instTxt").innerHTML=t;document.getElementById("instHelp").classList.add("on")})})();
+</script></body></html>
