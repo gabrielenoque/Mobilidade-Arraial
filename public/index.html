@@ -645,7 +645,7 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
   linear-gradient(rgba(120,200,255,.07) 1px,transparent 1px) 0 0/32px 32px,
   linear-gradient(90deg,rgba(120,200,255,.07) 1px,transparent 1px) 0 0/32px 32px,
   linear-gradient(100deg,rgba(6,22,48,.8) 0%,rgba(8,30,62,.5) 50%,rgba(8,30,62,.15) 100%),
-  var(--hero-a) url(/hero-bg.jpg) center 60%/cover no-repeat;
+  var(--hero-a) url(/hero-bg.jpg?v=2) center 45%/cover no-repeat;
   border:1px solid rgba(43,228,224,.35);box-shadow:0 0 60px -20px rgba(43,228,224,.6),inset 0 0 80px -30px rgba(43,228,224,.4)}
 .hero::after{content:"";position:absolute;left:0;right:0;height:80px;top:-80px;background:linear-gradient(180deg,transparent,rgba(43,228,224,.14),transparent);animation:scan 6s linear infinite;pointer-events:none}
 @keyframes scan{to{top:110%}}
@@ -1770,7 +1770,7 @@ function subscribe(){
   SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v16";window.APPV=APPV;
+const APPV="v17";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
