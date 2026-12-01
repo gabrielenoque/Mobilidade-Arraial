@@ -711,7 +711,7 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
 <div class="login" id="login"><svg class="lg-map" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M420 -20 L440 60 L520 90 L560 70 L610 120 L590 170 L640 210 L700 190 L720 240 L690 300 L740 340 L720 400 L760 450 L730 520 L790 560 L840 540 L880 590 L960 600 L1010 560 L1080 580 L1100 520 L1170 500 L1230 540 L1300 520 L1350 470 L1420 480 L1470 430 L1540 440 L1620 400"/><path d="M-20 520 L120 560 L260 610 L380 640 L470 700 L560 720 L620 790 L700 800 L760 860 L820 850 L880 920 L960 940 L1000 1020"/><path d="M1060 640 L1110 700 L1180 690 L1230 740 L1300 730 L1340 790 L1420 800 L1470 860 L1560 870 L1620 900" opacity=".7"/></svg><div class="lg-card">
   <div class="lg-head"><div class="emb lg-emb"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="r1" cx="60" cy="60" r="57" fill="none" stroke="#4FD9F5" stroke-width="1.6" stroke-dasharray="1.4 3.6" opacity=".85"/><g class="r2"><circle cx="60" cy="60" r="49" fill="none" stroke="#E9DCC3" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="-205.3"/><circle cx="60" cy="60" r="49" fill="none" stroke="#E3122E" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="0"/><circle cx="60" cy="60" r="49" fill="none" stroke="#1F8AE0" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="-102.6"/></g></svg><div class="emb-c"><img class="pm-crest" alt="Brasão de Arraial do Cabo"></div><i class="emb-dot"></i></div><div class="lg-tt"><b>Mobilidade</b><span>Urbana</span><small>Gestão Urbana OS · Arraial do Cabo</small></div><button class="iconbtn" id="lgTheme" type="button" aria-label="Alternar tema claro/escuro" title="Modo claro / escuro"></button></div>
   <div id="lgBody"><div><h2>Conectando…</h2><p>Carregando usuários do banco da Secretaria.</p></div></div>
-  <button type="button" class="inst-btn" data-install><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar app</button><div class="lg-note" id="lgNote"></div></div></div>
+  <button type="button" class="inst-btn" data-install><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar app</button><div class="lg-note" id="lgNote"></div><div style="text-align:center;font-size:10px;opacity:.45;margin-top:6px" id="appV"></div></div></div>
 <div class="inst-help" id="instHelp"><div><h3>Instalar o app</h3><div id="instTxt"></div><button type="button" onclick="document.getElementById('instHelp').classList.remove('on')">Entendi</button></div></div><div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Detalhes da OS"></aside>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
@@ -1768,6 +1768,7 @@ function subscribe(){
   SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
+const APPV="v9";
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1792,7 +1793,7 @@ async function onAuth(user){
       u={email:user.email,nome:"Mobilidade Urbana",perfil:"Administrador",ativo:true,criadoEm:Date.now(),criadoPor:user.email};
       await db.doc("usuarios/"+ukey(email)).set(u);
       try{const adm=await db.doc("config/admin").get();if(!adm.exists)await db.doc("config/admin").set({email:user.email,criadoEm:Date.now()})}catch(_){}}
-    if(!u){SESS.msg="Este e-mail não está cadastrado no sistema. Fale com o administrador.";FA.signOut();return}
+    if(!u){SESS.msg="Este e-mail não está cadastrado no sistema. Fale com o administrador. ["+APPV+"]";FA.signOut();return}
     if(u.ativo===false){SESS.msg="Este usuário está desativado. Fale com o administrador.";FA.signOut();return}
     SESS.users=[structuredClone(u)];
     if(!SUBS.length)subscribe();
@@ -1958,6 +1959,7 @@ initStore();
 </script>
 
 <script>
+document.getElementById("appV").textContent="versão "+APPV;
 (function(){var dp=null,st=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});
 var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
