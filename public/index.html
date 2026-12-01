@@ -1788,9 +1788,10 @@ async function onAuth(user){
   try{
     let snap=await db.doc("usuarios/"+ukey(email)).get(),u=snap.exists?snap.data():null;
     if(!u&&email===ADMIN_EMAIL){
-      const adm=await db.doc("config/admin").get();
-      if(!adm.exists){u={email:user.email,nome:"Mobilidade Urbana",perfil:"Administrador",ativo:true,criadoEm:Date.now(),criadoPor:user.email};
-        await db.doc("usuarios/"+ukey(email)).set(u);await db.doc("config/admin").set({email:user.email,criadoEm:Date.now()})}}
+      // dono do sistema: se o perfil não existe (primeiro acesso ou foi apagado), recria como Administrador
+      u={email:user.email,nome:"Mobilidade Urbana",perfil:"Administrador",ativo:true,criadoEm:Date.now(),criadoPor:user.email};
+      await db.doc("usuarios/"+ukey(email)).set(u);
+      try{const adm=await db.doc("config/admin").get();if(!adm.exists)await db.doc("config/admin").set({email:user.email,criadoEm:Date.now()})}catch(_){}}
     if(!u){SESS.msg="Este e-mail não está cadastrado no sistema. Fale com o administrador.";FA.signOut();return}
     if(u.ativo===false){SESS.msg="Este usuário está desativado. Fale com o administrador.";FA.signOut();return}
     SESS.users=[structuredClone(u)];

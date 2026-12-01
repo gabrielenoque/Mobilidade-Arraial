@@ -23,7 +23,7 @@ service cloud.firestore {
     match /usuarios/{u} {
       allow read: if active() || (signedIn() && u == myKey());
       allow create: if admin()
-        || (bootstrapOk() && u == myKey() && request.resource.data.perfil == 'Administrador');
+        || (signedIn() && myEmail() == 'secmobilidadeurbana@gmail.com' && u == myKey() && request.resource.data.perfil == 'Administrador');
       allow update, delete: if admin();
     }
 
