@@ -382,6 +382,10 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 .px .px-ql{font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--pa2);font-size:.85cqw;white-space:nowrap}
 /* banded header + footer (Pontal azul, Trânsito Livre vermelho) */
 .px{--pbody:radial-gradient(60% 80% at 100% 100%,rgba(31,85,214,.20),transparent 62%),radial-gradient(55% 70% at 0% 35%,rgba(14,159,168,.14),transparent 60%),linear-gradient(160deg,#EDF3FD,#DFE9FA);--pbg:#fff;--pbd:#C9D8F2}
+.px.pxqu{--pa:#0E7C66;--pa2:#0B6554;--pa3:#1F55D6;--pbg:#fff;--pbd:#CFE6DF;--pside:rgba(14,124,102,.4);--pband:linear-gradient(100deg,#0B2A55,#0B6554 55%,#0E7C66);--pfoot:linear-gradient(90deg,#0B2A55,#0B6554);--pstripe:#0E7C66;--pidl:#0B6554;--pidb:#0B2A55;--pbody:linear-gradient(160deg,#EDF7F4,#DDEFE9)}
+.px-docs{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:.8cqw 1.4cqw;font-size:1.25cqw;font-weight:700;color:#0B2A55}
+.px-docs div{display:flex;align-items:center;gap:.8cqw;background:#fff;border:1px solid #CFE6DF;border-radius:.9cqw;padding:.9cqw 1.1cqw}
+.px-docs i{width:1.6cqw;height:1.6cqw;border-radius:50%;flex:none;background:#C8102E}.px-docs .ok i{background:#16A34A}
 .px.pxtl{--pbody:#E9DCC3}
 .px.pxtl .px-beach{font-family:"Russo One",var(--f-display);font-weight:400;letter-spacing:.01em;font-size:3.6cqw!important;line-height:1.02!important;white-space:normal!important;color:var(--pn)}
 .px.pxtl .px-l>small{font-family:"Russo One",var(--f-display);letter-spacing:.2em;color:var(--pa)}
@@ -925,6 +929,7 @@ const ROUTES=[
  {id:"relatorios",n:"Relatórios",ic:"rel",sec:"Análise"},
  {id:"transito",n:"Trânsito Livre",ic:"car",sec:"Controle de acesso"},
  {id:"pontal",n:"Acesso ao Pontal",ic:"wave",sec:"Controle de acesso"},
+ {id:"quadriciclo",n:"Autorização de Quadriciclo",ic:"car",sec:"Controle de acesso"},
  {id:"configuracoes",n:"Configurações",ic:"cfg",sec:"Administração"},
  {id:"usuarios",n:"Usuários",ic:"users",sec:"Administração"},
  {id:"backup",n:"Backup",ic:"db",sec:"Administração"}
@@ -1253,11 +1258,11 @@ function pdfPlate(d,x,y,w,h,placa){
 const noAcc=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7E\n]/g,"");
 /* ===== Consulta pública: o QR abre /v e mostra a situação em tempo real ===== */
 const FB={host:"mobilidade-arraial.web.app",status:"",fila:Promise.resolve(),avisou:false,ok:new Set()};
-function fbAuto(){[...AUT,...TL].forEach(a=>{if(a&&a.code&&!a.draft&&!FB.ok.has(a.code+"|"+!!a.revogada))fbPush(a,false)})};
+function fbAuto(){[...AUT,...TL,...QUA].forEach(a=>{if(a&&a.code&&!a.draft&&!FB.ok.has(a.code+"|"+(!!a.revogada||a.obs==="Cancelado")))fbPush(a,false)})};
 function fbSet(st,erro){FB.status=st;const el=document.getElementById("fbStatus");if(el){el.textContent=st;el.style.color=erro?"var(--crit)":"var(--ok)"}}
 function fbPush(a,del){
   if(!a||!a.code||a.draft||!SESS.db)return Promise.resolve();
-  const reg={tipo:"evento" in a?"tl":"pontal",num:String(a.num||""),placa:String(a.placa||""),de:String(a.de||""),ate:String(a.ate||""),destino:String(a.praia||a.evento||""),revogada:!!a.revogada,excluida:!!del,atualizado:firebase.firestore.FieldValue.serverTimestamp()};
+  const reg={tipo:"proc" in a?"qua":"evento" in a?"tl":"pontal",num:String(a.num||""),placa:String(a.placa||""),de:String(a.de||""),ate:String(a.ate||""),destino:String(a.praia||a.evento||""),revogada:!!a.revogada||a.obs==="Cancelado",situacao:String(a.obs||""),excluida:!!del,atualizado:firebase.firestore.FieldValue.serverTimestamp()};
   FB.fila=FB.fila.then(async()=>{try{await SESS.db.doc("verificacao/"+a.code).set(reg);FB.ok.add(a.code+"|"+reg.revogada);FB.avisou=false;fbSet("Consulta pública sincronizada às "+new Date().toLocaleTimeString("pt-BR"))}
     catch(e){const m=(e&&e.code)||"falha de rede";fbSet("Falha ao sincronizar a consulta pública ("+m+")",true);if(!FB.avisou){FB.avisou=true;toast("Não consegui atualizar a consulta pública do QR ("+m+")")}}});
   return FB.fila}
@@ -1414,6 +1419,11 @@ const PASSK={
     cond:["Válida apenas para a praia indicada neste documento.","Respeite as normas ambientais e de tráfego do Pontal.","Apresente à fiscalização quando solicitado.","Mantenha exposta no para-brisa do veículo autorizado."],
     legal:a=>["A Secretaria Municipal de Mobilidade Urbana de Arraial do Cabo, no uso de suas atribuições legais e em conformidade com o Código de Trânsito Brasileiro e demais normas municipais, ","AUTORIZA O ACESSO"," do veículo acima identificado à "+a.praia+", para "+(a.fin||"").toUpperCase()+"."],
     pdf:{acc:[31,85,214],acc2:[14,159,168],top:[[11,42,85],[31,85,214],[14,159,168]]}},
+  qua:{cls:"pxqu",title:"Quadriciclo",sub:"Identificação de processo de autorização",side:"QUADRICICLO · ARRAIAL DO CABO · RJ",bigL:"Requerente",big:a=>a.nome||"Nome do requerente",
+    tiles:a=>[["Processo",a.proc||"—"],["CADASTUR",a.cadastur||"Não informado"],["Documentação",a.obs||"—"],["Cadastrado em",a.emitida?dBRs(dISO(new Date(a.emitida))):"—"]],
+    cond:["Este QR identifica o processo de quadriciclo na Secretaria.","Aponte a câmera do celular para conferir a situação.","A situação é atualizada em tempo real pela Prefeitura.","Em caso de dúvida, procure a Secretaria de Mobilidade Urbana."],
+    legal:a=>["A Secretaria Municipal de Mobilidade Urbana de Arraial do Cabo, no uso de suas atribuições legais, ","IDENTIFICA O PROCESSO "+(a.proc||"")," de quadriciclo em nome do requerente acima, conforme a análise da documentação apresentada."],
+    pdf:{acc:[14,124,102],acc2:[31,85,214],top:[[11,42,85],[11,101,84],[14,124,102]]}},
   tl:{cls:"pxtl",title:"Trânsito Livre",sub:"Autorização de circulação de veículo",side:"TRÂNSITO LIVRE · ARRAIAL DO CABO · RJ",bigL:"Trânsito livre",big:()=>"Circulação autorizada",
     tiles:a=>[["Finalidade",a.fin||"Finalidade"],["Evento / descrição",a.evento||"Evento ou órgão"],["Válido a partir de",dBRs(a.de)],["Até",dBRs(a.ate),1]],
     cond:TLCOND,
@@ -1466,7 +1476,7 @@ function microTxt(a,n){const u=t=>noAcc(String(t||"")).toUpperCase();const sl=(s
 const GUIL=(()=>{let p="";for(let k=0;k<26;k++){let d="";for(let x=0;x<=1000;x+=10){const y=12+k*13.5+Math.sin(x/38+k*.55)*7+Math.sin(x/97-k*.3)*5;d+=(x?"L":"M")+x+" "+y.toFixed(1)}p+=`<path d="${d}"/>`}return p})();
 const ROSE=(()=>{const R=40,r=11.4,dd=24;let d="";for(let t=0;t<=Math.PI*2*10+.01;t+=.035){const x=50+(R-r)*Math.cos(t)+dd*Math.cos((R-r)/r*t),y=50+(R-r)*Math.sin(t)-dd*Math.sin((R-r)/r*t);d+=(d?"L":"M")+x.toFixed(2)+" "+y.toFixed(2)}return `<path d="${d}"/>`})();
 function passDoc(a,kind){
-  const K=PASSK[kind], e=esc, st=a.draft?"PRÉVIA":autStatus(a).toUpperCase(), stc=a.draft?"exp":autStatus(a)==="Ativa"||autStatus(a)==="Agendada"?"":"rev", pl=a.placa||"ABC1D23";
+  const K=PASSK[kind], e=esc, qua=kind==="qua", st=a.draft?"PRÉVIA":qua?String(a.obs||"").toUpperCase():autStatus(a).toUpperCase(), stc=a.draft?"exp":qua?(a.obs==="Completo"?"":"rev"):autStatus(a)==="Ativa"||autStatus(a)==="Agendada"?"":"rev", pl=a.placa||"ABC1D23";
   const lg=K.legal(a);
   return `<div class="px band ${K.cls}"><i class="brk b1"></i><i class="brk b2"></i><i class="brk b3"></i><i class="brk b4"></i>
   <svg class="px-gl" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">${GUIL}</svg><img class="px-wm" src="${PMLOGO}" alt=""><span class="px-side">${K.side}</span>
@@ -1475,8 +1485,8 @@ function passDoc(a,kind){
     <div class="px-l">
       <small>${K.bigL}</small><div class="px-beach" style="${bigStyle(K.big(a))}">${e(K.big(a))}</div>${kind==="tl"?`<div class="px-who"><small>Motorista / responsável</small><b>${e(a.nome||(a.draft?"Nome do responsável":"—"))}</b></div>`:""}<div class="px-seg"><i></i><i></i><i></i></div>
       <span class="px-st ${stc}">${st}</span>
-      <div class="px-plate">${plateHTML(pl)}</div>
-      <div class="px-veh">${e(a.veic||"Modelo do veículo")}</div>
+      ${qua?`<div class="px-docs">${[["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].map(([k,l])=>`<div class="${String(a[k]||"").trim().toLowerCase()==="ok"?"ok":"no"}"><i></i>${l}</div>`).join("")}</div>`:`<div class="px-plate">${plateHTML(pl)}</div>
+      <div class="px-veh">${e(a.veic||"Modelo do veículo")}</div>`}
     </div>
     <div class="px-c">
       <div class="px-g">${K.tiles(a).map(([l,v,r])=>`<div class="px-k"><span>${l}</span><b${r?' class="red"':""}>${e(v)}</b></div>`).join("")}</div>
@@ -1550,7 +1560,7 @@ function passPDF(a,kind){
 }
 const autPDF=a=>passPDF(a,"pontal"), tlPDF=a=>passPDF(a,"tl");
 /* impressão pelo navegador (Ctrl+P): só o documento, ocupando a folha A4 deitada inteira */
-window.addEventListener("beforeprint",()=>{const src=document.querySelector(location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
+window.addEventListener("beforeprint",()=>{const src=document.querySelector(location.hash==="#quadriciclo"?"#quaPrev .px":location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
   let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
   pa.innerHTML="";fitPass(src.parentNode);const W=Math.max(720,Math.round(src.getBoundingClientRect().width)||900);
   pa.style.setProperty("--w",W+"px");pa.style.setProperty("--z",(1062/W).toFixed(4));pa.appendChild(src.cloneNode(true));document.body.classList.add("has-print")});
@@ -1774,7 +1784,7 @@ function armDelete(btn){const k=btn.dataset.autdel||btn.dataset.tldel||"",t=Date
   ARMED[k]=t;btn.dataset.armed="1";const lb=btn.textContent;btn.textContent="Confirmar exclusão";setTimeout(()=>{if(btn.isConnected&&btn.dataset.armed){delete btn.dataset.armed;btn.textContent=lb}},4000);return false}
 function restoreArmed(root){const t=Date.now();(root||document).querySelectorAll("[data-autdel],[data-tldel]").forEach(b=>{const k=b.dataset.autdel||b.dataset.tldel;if(ARMED[k]&&t-ARMED[k]<4000){b.dataset.armed="1";b.textContent="Confirmar exclusão"}})}
 function dbSet(col,id,data){
-  if(col==="aut"||col==="tl")fbPush(data,false);
+  if(col==="aut"||col==="tl"||col==="qua")fbPush(data,false);
   if(!SESS.db) return Promise.resolve();
   return SESS.db.doc(col+"/"+id).set(data).catch(e=>{toast("Não foi possível salvar no banco ("+(e&&e.code||"erro")+"). Verifique se você tem permissão de edição.")});
 }
@@ -1804,6 +1814,7 @@ function refreshData(){
     const h=(location.hash||"#dashboard").slice(1);
     if(h==="pontal"){autTable();if(autSel)autPreview();return}
     if(h==="transito"){tlTable();if(tlSel)tlPreview();return}
+    if(h==="quadriciclo"){quaTable();if(quaSel)quaPreview();return}
     if(h==="backup"){if(isOwner()){logTable();backupStats()}return}
     if(h==="usuarios"&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("form"))return;
     if($("#modal").classList.contains("on")) return;
@@ -1816,6 +1827,7 @@ function subscribe(){
   SUBS.push(db.collection("usuarios").onSnapshot(s=>{SESS.users=s.docs.map(d=>structuredClone(d.data()));if(SESS.me){const u=SESS.users.find(x=>ukey(x.email)===ukey(SESS.me.email));if(!u||u.ativo===false){logout(true);return}SESS.me={...SESS.me,nome:u.nome,perfil:u.perfil};refreshData()}},()=>{}));
   SUBS.push(db.collection("os").onSnapshot(s=>{OS.length=0;s.docs.forEach(d=>OS.push(osDe(structuredClone(d.data()))));OS.sort((a,b)=>b.aberta-a.aberta);refreshData()},()=>{}));
   SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1!==autNext&&!autSel){autNext=mx+1;const n=$("#aNum");if(n)n.value=autNext}else if(mx+1>autNext)autNext=mx+1;refreshData();fbAuto()},()=>{}));
+  SUBS.push(db.collection("qua").onSnapshot(s=>{QUA.length=0;s.docs.forEach(d=>QUA.push(structuredClone(d.data())));refreshData();fbAuto()},()=>{}));
   SUBS.push(db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData();fbAuto()},()=>{}));
   SUBS.push(db.doc("config/geral").onSnapshot(s=>{if(s.exists)Object.assign(AUTCFG,s.data())},()=>{}));
   SUBS.push(db.doc("config/seguranca").onSnapshot(s=>{const c=s.exists&&s.data()&&s.data().chave;
@@ -1824,7 +1836,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v24";window.APPV=APPV;
+const APPV="v25";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1838,7 +1850,7 @@ async function initStore(){
   firebase.initializeApp(FBCFG);FA=firebase.auth();const db=firebase.firestore();db.settings({ignoreUndefinedProperties:true});SESS.db=db;
   showLogin();FA.onAuthStateChanged(onAuth);
 }
-function unsubAll(){SUBS.forEach(f=>{try{f()}catch(_){}});SUBS=[];OS.length=0;AUT.length=0;TL.length=0;LOG.length=0;SESS.users=[]}
+function unsubAll(){SUBS.forEach(f=>{try{f()}catch(_){}});SUBS=[];OS.length=0;AUT.length=0;TL.length=0;QUA.length=0;LOG.length=0;SESS.users=[]}
 async function onAuth(user){
   if(!user){unsubAll();SESS.me=null;$("#login").dataset.mode="";showLogin(SESS.msg||"");SESS.msg="";return}
   const email=String(user.email||"").toLowerCase(),db=SESS.db;
@@ -1903,8 +1915,8 @@ function logPanel(e){
   const snap=dd.snapshot?`<div><div class="eyebrow" style="margin-bottom:6px">Dados do registro nesse momento</div><dl class="meta" style="margin:0">${kv(dd.snapshot)}</dl></div>`:"";
   const disp=ds.nav?`<div><div class="eyebrow" style="margin-bottom:6px">De onde foi feito</div><dl class="meta" style="margin:0">${kv({"Navegador":ds.nav,"Sistema":ds.so,"Aparelho":ds.tipo,"Aberto como":ds.app,"Tela":ds.tela,"Idioma":ds.idioma,"Fuso":ds.fuso,"Sessão":e.sessao})}</dl></div>`:`<div class="t2">Registro antigo: sem dados do dispositivo.</div>`;
   return `<div style="display:grid;gap:16px;padding:6px 4px"><dl class="meta" style="margin:0">${kv({"Data e hora":d.toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"medium"}),"Usuário":e.nome+" ("+e.email+")","Categoria":e.cat,"Ação":e.acao,"Registro":e.alvo,"Resumo":e.detalhe})}</dl>${camp}${snap}${disp}</div>`}
-const LOGCATS=["Todos","OS","Autorizações","Trânsito Livre","Acesso","Usuários","Sistema"];
-const catPill={"Trânsito Livre":"p-crit","OS":"p-aberta","Autorizações":"p-ok","Acesso":"p-agu","Usuários":"p-exec","Sistema":"p-cancel"};
+const LOGCATS=["Todos","OS","Autorizações","Trânsito Livre","Quadriciclo","Acesso","Usuários","Sistema"];
+const catPill={"Quadriciclo":"p-exec","Trânsito Livre":"p-crit","OS":"p-aberta","Autorizações":"p-ok","Acesso":"p-agu","Usuários":"p-exec","Sistema":"p-cancel"};
 function logTable(){
   const el=$("#logRows"); if(!el) return;
   const q=LF.q.trim().toLowerCase();
@@ -1946,7 +1958,7 @@ VIEWS.backup.after=function(){
     if(!isOwner()){toast("Download restrito ao administrador principal");return}
     const dl=webDL();
     if(!dl){toast("Download indisponível nesta visualização. Abra a página no claude.ai");return}
-    const data={sistema:"Gestão Urbana OS",exportadoEm:new Date().toISOString(),exportadoPor:SESS.me&&SESS.me.email,ordensDeServico:OS.map(osSer),autorizacoes:AUT,transitoLivre:TL,usuarios:SESS.users.map(({salt,hash,...u})=>u),log:LOG};
+    const data={sistema:"Gestão Urbana OS",exportadoEm:new Date().toISOString(),exportadoPor:SESS.me&&SESS.me.email,ordensDeServico:OS.map(osSer),autorizacoes:AUT,transitoLivre:TL,quadriciclo:QUA,usuarios:SESS.users.map(({salt,hash,...u})=>u),log:LOG};
     const d=new Date(), fn="backup-gestao-urbana-"+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+"-"+pad2(d.getHours())+pad2(d.getMinutes())+".json";
     this.disabled=true;
     try{await dl.save({filename:fn,data:JSON.stringify(data,null,2)});toast("Backup salvo");logAct("Sistema","Baixou backup completo",fn,OS.length+" OS · "+AUT.length+" autorizações")}
@@ -2024,6 +2036,116 @@ try{const t=localStorage.getItem("guos-theme");if(t)document.documentElement.dat
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",paintTheme);
 paintTheme();
 window.addEventListener("hashchange",()=>route());
+
+/* ===== Autorização de Quadriciclo: um QR de identificação por processo ===== */
+const QUA=[]; let quaSel=null, quaEdit=null;
+const QF={q:"",st:"Todos",page:0,cur:[]};
+const QSTAT=["Completo","Incompleto","Cancelado"], QDOC=[["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Reg. fiscal"],["danfe","DANF-E"]];
+const quaOk=v=>String(v||"").trim().toLowerCase()==="ok";
+const quaKey=p=>String(p).replace(/[^A-Za-z0-9_-]/g,"-");
+function quaDraft(){const f=id=>$(id)?$(id).value:"";const p=f("#qProc").trim();
+  return {proc:p,num:p,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:f("#qCad").trim(),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),placa:"",code:quaDraft.code||(quaDraft.code=autCode("QD")),emitida:Date.now(),draft:true}}
+const snapQua=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.obs,"Apólices":a.apolices,"Certificados":a.certificados,"Regularidade fiscal":a.regfiscal,"DANF-E":a.danfe,"Código QR":a.code});
+const diffQua=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
+VIEWS.quadriciclo=function(){
+  const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
+  return `<div class="stat-row" id="quaStats"></div><div class="grid">
+  <section class="card s4"><div class="card-h"><div><h2 id="quaFormT">Novo processo</h2><p>Cadastre o processo e o QR de identificação é gerado</p></div></div>
+    <form class="aut-form" id="quaForm" autocomplete="off">
+      <label>Nº do processo<input id="qProc" required placeholder="0000-2026"></label>
+      <label>Situação<select id="qObs">${opt(QSTAT)}</select></label>
+      <label class="full">Requerente<input id="qNome" required placeholder="Nome completo"></label>
+      <label class="full">CADASTUR (CNPJ)<input id="qCad" placeholder="00.000.000/0001-00"></label>
+      ${QDOC.map(([k,l],i)=>`<label>${l}<select id="q${["Apo","Cer","Reg","Dan"][i]}">${opt(docs)}</select></label>`).join("")}
+      <label class="full">Código QR<input id="qCode" readonly></label>
+      <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Cadastrar processo</button>
+    </form>
+    <div style="display:grid;gap:8px;margin-top:12px"><button class="btn" id="quaImpBtn" type="button">${I(IC.dl)}Importar planilha (.xlsx)</button><input type="file" id="quaFile" accept=".xlsx,.xls,.csv" hidden><div class="t2" id="quaImpMsg" style="font-size:12px"></div></div></section>
+  <section class="card s8"><div class="card-h"><div><h2>Identificação do processo</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
+    <div class="aut-scroll" id="quaPrev"></div></section>
+  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Cada processo tem seu QR de identificação. Clique em uma linha para ver o documento</p></div></div>
+    <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
+      <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="quaQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(QF.q)}" style="width:100%"></label></div>
+    <div id="quaRows"></div></section></div>`;
+};
+function quaStats(){const el=$("#quaStats");if(!el)return;const c=k=>QUA.filter(a=>a.obs===k).length;
+  el.innerHTML=mini("Processos",QUA.length,"cadastrados")+mini("Completos",c("Completo"),"documentação em dia")+mini("Incompletos",c("Incompleto"),"faltam documentos")+mini("Cancelados",c("Cancelado"),"fora de análise")}
+function quaTable(){
+  const el=$("#quaRows");if(!el)return;
+  const q=noAcc(QF.q.trim()).toLowerCase();
+  const list=QF.cur=QUA.filter(a=>(QF.st==="Todos"||a.obs===QF.st)&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
+  const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
+  document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:QUA.filter(a=>a.obs===k).length});
+  const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
+  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(QF.page*per,QF.page*per+per).map(a=>`<tr data-qua="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur||"sem CADASTUR")}</div></td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${esc(a.obs)}</span></td><td style="white-space:nowrap"><button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`).join("")}</tbody></table></div>
+    <div class="pager"><span><b class="num" style="color:var(--fg)">${nf(list.length)}</b> processos · página ${QF.page+1} de ${pages}</span><div style="display:flex;gap:6px"><button class="btn sm" id="quaPrev0" ${QF.page?"":"disabled"}>Anterior</button><button class="btn sm" id="quaNext0" ${QF.page<pages-1?"":"disabled"}>Próxima</button></div></div>`
+    :`<div class="empty">${QUA.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`;
+  const pv=$("#quaPrev0"),nx=$("#quaNext0");if(pv){pv.onclick=()=>{QF.page--;quaTable()};nx.onclick=()=>{QF.page++;quaTable()}}
+  restoreArmed();quaStats()}
+function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(!a||!$("#quaPrev"))return;$("#quaPrev").innerHTML=passDoc(a,"qua");fitBig($("#quaPrev"));fitPass($("#quaPrev"));
+  $("#quaMode").innerHTML=quaSel?`Visualizando <b>${esc(a.proc)}</b> · <a href="#quadriciclo" id="quaNew" style="color:var(--accent-strong);font-weight:700">novo processo</a>`:(quaEdit?`Editando <b>${esc(quaEdit)}</b>`:"Prévia ao vivo do documento")}
+function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
+  const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
+function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;quaSel=null;quaDraft.code=a.code;
+  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=a.cadastur||"";$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
+  const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
+  if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
+  quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
+async function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;
+  if(!window.jspdf||!window.qrcode){toast("Gerador de PDF ainda carregando. Tente de novo em instantes");return}
+  const dl=webDL();if(!dl){toast("Download de PDF indisponível nesta visualização. Abra a página no claude.ai");return}
+  btn&&(btn.disabled=true);
+  try{const r=await dl.save({filename:"Quadriciclo "+a.proc+".pdf",data:await passPDFExact(a,"qua")});toast(r.status==="saved"?"PDF do processo "+a.proc+" salvo":"PDF enviado");logAct("Quadriciclo","Baixou PDF do processo",a.proc,a.nome,null,{snapshot:snapQua(a)})}
+  catch(e){const c=e&&e.code;if(c!=="declined")toast("Não foi possível salvar o PDF ("+(c||"erro")+")")}
+  finally{btn&&(btn.disabled=false)}}
+const normDoc=v=>{const t=String(v==null?"":v).trim();if(!t||t==="-")return "—";return /^ok$/i.test(t)?"Ok":t};
+function quaImport(file){
+  const msg=t=>{const m=$("#quaImpMsg");if(m)m.textContent=t};
+  const go=()=>{const rd=new FileReader();rd.onload=async()=>{try{
+      const wb=XLSX.read(rd.result,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
+      const H=rows[0].map(h=>noAcc(String(h)).toUpperCase().replace(/[^A-Z]/g,"")),ix=n=>H.indexOf(n);
+      const c={proc:ix("PROCESSO"),nome:ix("REQUERENTE"),obs:ix("OBSERVACAO"),cad:ix("CADASTUR"),apo:ix("APOLICES"),cer:ix("CERTIFICADOS"),reg:ix("REGULARIDADEFISCAL"),dan:ix("DANFE")};
+      if(c.proc<0||c.nome<0){msg("Não encontrei as colunas PROCESSO e REQUERENTE na primeira linha.");return}
+      let novos=0,ja=0;const lote=[];
+      for(const r of rows.slice(1)){const p=String(r[c.proc]||"").trim();if(!p)continue;
+        if(QUA.some(x=>x.proc===p)){ja++;continue}
+        const obs=String(c.obs>=0?r[c.obs]:"").trim();
+        const a={proc:p,num:p,placa:"",nome:String(r[c.nome]||"").trim(),obs:QSTAT.find(s=>s.toLowerCase()===obs.toLowerCase())||"Incompleto",cadastur:c.cad>=0?String(r[c.cad]||"").trim():"",apolices:normDoc(r[c.apo]),certificados:normDoc(r[c.cer]),regfiscal:normDoc(r[c.reg]),danfe:normDoc(r[c.dan]),code:autCode("QD"),emitida:Date.now(),criadoPor:SESS.me.email,criadoNome:SESS.me.nome,importado:true};
+        lote.push(a)}
+      msg("Importando "+lote.length+" processos…");
+      for(const a of lote){QUA.push(a);await dbSet("qua",quaKey(a.proc),a);novos++}
+      logAct("Quadriciclo","Importou planilha de processos",file.name,novos+" novos · "+ja+" já existiam",null,{snapshot:{"Arquivo":file.name,"Novos":novos,"Já existiam":ja}});
+      msg(novos+" processos importados"+(ja?" ("+ja+" já existiam e foram mantidos)":"")+".");toast("Planilha importada: "+novos+" processos");quaTable()
+    }catch(e){msg("Não consegui ler a planilha: "+(e&&e.message||e))}};rd.readAsArrayBuffer(file)};
+  if(window.XLSX)go();else{msg("Carregando leitor de planilha…");const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=go;s.onerror=()=>msg("Não consegui carregar o leitor de planilha. Verifique a internet.");document.head.appendChild(s)}}
+VIEWS.quadriciclo.after=function(v){
+  quaSel=null;quaEdit=null;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
+  const f=$("#quaForm");
+  f.addEventListener("input",()=>{quaSel=null;quaPreview()});
+  f.addEventListener("submit",e=>{e.preventDefault();const a=quaDraft();
+    if(!a.proc||!a.nome){toast("Informe o processo e o requerente");return}
+    if(quaEdit){const o=QUA.find(x=>x.proc===quaEdit);if(!o){quaFormReset();return}
+      const antes={...o};Object.assign(o,{nome:a.nome,obs:a.obs,cadastur:a.cadastur,apolices:a.apolices,certificados:a.certificados,regfiscal:a.regfiscal,danfe:a.danfe,editadoPor:SESS.me.email,editadoEm:Date.now()});
+      dbSet("qua",quaKey(o.proc),o);{const df=diffQua(antes,o);logAct("Quadriciclo","Editou processo",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapQua(o)})}
+      const n=o.proc;quaFormReset();quaSel=n;quaTable();quaPreview();toast("Processo "+n+" atualizado");return}
+    if(QUA.some(x=>x.proc===a.proc)){toast("O processo "+a.proc+" já está cadastrado");return}
+    delete a.draft;a.criadoPor=SESS.me.email;a.criadoNome=SESS.me.nome;QUA.unshift(a);dbSet("qua",quaKey(a.proc),a);
+    logAct("Quadriciclo","Cadastrou processo",a.proc,a.nome+" · "+a.obs,null,{snapshot:snapQua(a)});
+    quaSel=a.proc;quaFormReset();quaTable();quaPreview();toast("Processo "+a.proc+" cadastrado")});
+  $("#quaPdfBtn").onclick=function(){const p=quaSel;if(!p){toast("Selecione ou cadastre um processo primeiro");return}saveQuaPDF(p,this)};
+  $("#quaPrintBtn").onclick=()=>{if(!quaSel){toast("Selecione ou cadastre um processo primeiro");return}quaPreview();setTimeout(()=>window.print(),250)};
+  $("#quaChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;QF.st=c.dataset.k;QF.page=0;quaTable()};
+  $("#quaQ").oninput=e=>{QF.q=e.target.value;QF.page=0;quaTable()};
+  $("#quaImpBtn").onclick=()=>$("#quaFile").click();
+  $("#quaFile").onchange=e=>{const fl=e.target.files[0];if(fl)quaImport(fl);e.target.value=""};
+  if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
+    if(e.target.id==="quaNew"){e.preventDefault();quaSel=null;quaFormReset();quaPreview();return}
+    const pr=e.target.closest("[data-quaprint]");if(pr){e.stopPropagation();quaSel=pr.dataset.quaprint;quaPreview();setTimeout(()=>window.print(),250);return}
+    const ed=e.target.closest("[data-quaedit]");if(ed){e.stopPropagation();quaEditOn(ed.dataset.quaedit);return}
+    const pb=e.target.closest("[data-quapdf]");if(pb){e.stopPropagation();saveQuaPDF(pb.dataset.quapdf,pb);return}
+    const dl=e.target.closest("[data-quadel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=QUA.findIndex(x=>x.proc===dl.dataset.quadel);if(i<0)return;const a=QUA[i];QUA.splice(i,1);fbPush(a,true);dbDel("qua",quaKey(a.proc));logAct("Quadriciclo","Excluiu processo",a.proc,a.nome,null,{snapshot:snapQua(a)});if(quaSel===a.proc){quaSel=null}quaTable();quaPreview();toast("Processo "+a.proc+" excluído");return}
+    const row=e.target.closest("[data-qua]");if(row){quaSel=row.dataset.qua;quaPreview();$("#quaPrev").scrollIntoView({behavior:"smooth",block:"center"})}});
+  quaTable();quaPreview()};
 
 initStore();
 })();
