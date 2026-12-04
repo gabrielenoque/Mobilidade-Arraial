@@ -1208,7 +1208,7 @@ function moveOS(id,to){
   if(to==="Em execução"&&!o.inicio) o.inicio=t;
   if(to==="Concluída"){o.concluida=t;if(!o.inicio)o.inicio=t}
   o.status=to; toast(`${o.id} → ${to}`);
-  dbSet("os",o.id,osSer(o)); logAct("OS",to==="Cancelada"?"Cancelou OS":"Alterou status da OS",o.id,from+" → "+to);
+  dbSet("os",o.id,osSer(o)); logAct("OS",to==="Cancelada"?"Cancelou OS":"Alterou status da OS",o.id,from+" → "+to,null,{campos:[{c:"Situação",a:from,d:to}],snapshot:{"Título":o.titulo,"Prioridade":o.prioridade,"Equipe":o.equipe}});
   const keepDrawer=$("#drawer").classList.contains("on");
   const scroll=window.scrollY; route(true); window.scrollTo(0,scroll); if(keepDrawer) openOS(id);
 }
@@ -1327,7 +1327,7 @@ async function saveAutPDF(num,btn){
   const dl=webDL();
   if(!dl){toast("Download de PDF indisponível nesta visualização. Abra a página no claude.ai");return}
   btn&&(btn.disabled=true);
-  try{const r=await dl.save({filename:"Autorizacao Pontal "+a.num.replace("/","-")+" "+a.placa+".pdf",data:await passPDFExact(a,"pontal")});toast(r.status==="saved"?"PDF da autorização "+a.num+" salvo":"PDF enviado");logAct("Autorizações","Baixou PDF da autorização",a.num,a.placa)}
+  try{const r=await dl.save({filename:"Autorizacao Pontal "+a.num.replace("/","-")+" "+a.placa+".pdf",data:await passPDFExact(a,"pontal")});toast(r.status==="saved"?"PDF da autorização "+a.num+" salvo":"PDF enviado");logAct("Autorizações","Baixou PDF da autorização",a.num,a.placa+" · "+a.nome,null,{snapshot:snapAut(a)})}
   catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"Já há um download aguardando confirmação":"Não foi possível salvar o PDF ("+(c||"erro")+")")}
   finally{btn&&(btn.disabled=false)}
 }
@@ -1378,11 +1378,11 @@ function autBind(v){
     if(!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(a.placa)){toast("Placa inválida. Use o formato ABC1D23 ou ABC1234");$("#aPlaca").focus();return}
     if(a.ate&&a.ate<a.de){toast("A data final precisa ser depois da data inicial");return}
     if(autEdit){const o=AUT.find(x=>x.num===autEdit);if(!o){autEditOff();return}
-      Object.assign(o,{praia:a.praia,pref:a.pref,nome:a.nome,fin:a.fin,de:a.de,ate:a.ate,placa:a.placa,veic:a.veic,editadoPor:SESS.me.email,editadoEm:Date.now()});
-      dbSet("aut",autKey(o.num),o);fbPush(o,false);logAct("Autorizações","Editou autorização",o.num,o.placa+" · "+o.nome);
+      const antes={...o};Object.assign(o,{praia:a.praia,pref:a.pref,nome:a.nome,fin:a.fin,de:a.de,ate:a.ate,placa:a.placa,veic:a.veic,editadoPor:SESS.me.email,editadoEm:Date.now()});
+      dbSet("aut",autKey(o.num),o);fbPush(o,false);{const df=diffAut(antes,o);logAct("Autorizações","Editou autorização",o.num,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapAut(o)})}
       const n=o.num;autEditOff();autSel=n;autTable();autPreview();toast("Autorização "+n+" atualizada");return}
     if(AUT.some(x=>x.num===a.num)){toast("O nº "+a.num+" já foi usado. Ajuste o número");return}
-    delete a.draft; a.emitida=Date.now(); a.criadoPor=SESS.me.email; a.criadoNome=SESS.me.nome; AUT.unshift(a); dbSet("aut",autKey(a.num),a); logAct("Autorizações","Emitiu autorização",a.num,a.placa+" · "+a.nome+" · "+a.praia+" · "+a.fin+" · até "+dBRs(a.ate)); autSel=a.num; autDraft.code=null; autNext++;
+    delete a.draft; a.emitida=Date.now(); a.criadoPor=SESS.me.email; a.criadoNome=SESS.me.nome; AUT.unshift(a); dbSet("aut",autKey(a.num),a); logAct("Autorizações","Emitiu autorização",a.num,a.placa+" · "+a.nome+" · "+a.praia+" · "+a.fin+(a.ate?" · até "+dBRs(a.ate):" · sem data final"),null,{snapshot:snapAut(a)}); autSel=a.num; autDraft.code=null; autNext++;
     f.reset(); $("#aDe").value=dISO(NOW); $("#aAte").value=""; $("#aNum").value=autNext; $("#aCode").value=(autDraft.code=autCode(PRAIAS[0][1]));
     autTable(); autPreview(); toast("Autorização "+a.num+" emitida para "+a.placa)});
   $("#autPdfBtn").onclick=function(){if(!autSel){toast("Emita a autorização antes de baixar o PDF");return}saveAutPDF(autSel,this)};
@@ -1390,9 +1390,9 @@ function autBind(v){
     const pr=e.target.closest("[data-autprint]");if(pr){e.stopPropagation();autSel=pr.dataset.autprint;autPreview();setTimeout(()=>window.print(),250);return}
     const ed=e.target.closest("[data-autedit]");if(ed){e.stopPropagation();autEditOn(ed.dataset.autedit);return}
     const pb=e.target.closest("[data-autpdf]");if(pb){e.stopPropagation();saveAutPDF(pb.dataset.autpdf,pb);return}
-    const rv=e.target.closest("[data-autrev]");if(rv){e.stopPropagation();const a=AUT.find(x=>x.num===rv.dataset.autrev);a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("aut",autKey(a.num),a);logAct("Autorizações","Revogou autorização",a.num,a.placa+" · "+a.nome);autTable();if(autSel===a.num)autPreview();toast("Autorização "+a.num+" revogada");return}
-    const ra=e.target.closest("[data-autreat]");if(ra){e.stopPropagation();const a=AUT.find(x=>x.num===ra.dataset.autreat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("aut",autKey(a.num),a);logAct("Autorizações","Reativou autorização",a.num,a.placa+" · "+a.nome);autTable();if(autSel===a.num)autPreview();toast(autIsValid(a)?"Autorização "+a.num+" ativa novamente":"Autorização "+a.num+" reativada, mas o prazo já venceu");return}
-    const dl=e.target.closest("[data-autdel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=AUT.findIndex(x=>x.num===dl.dataset.autdel);if(i<0)return;const a=AUT[i];AUT.splice(i,1);fbPush(a,true);dbDel("aut",autKey(a.num));logAct("Autorizações","Excluiu autorização",a.num,a.placa+" · "+a.nome);if(autSel===a.num){autSel=null;refresh()}autTable();toast("Autorização "+a.num+" excluída");return}
+    const rv=e.target.closest("[data-autrev]");if(rv){e.stopPropagation();const a=AUT.find(x=>x.num===rv.dataset.autrev);a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("aut",autKey(a.num),a);logAct("Autorizações","Revogou autorização",a.num,a.placa+" · "+a.nome,null,{campos:[{c:"Situação",a:"Ativa",d:"Revogada"}],snapshot:snapAut(a)});autTable();if(autSel===a.num)autPreview();toast("Autorização "+a.num+" revogada");return}
+    const ra=e.target.closest("[data-autreat]");if(ra){e.stopPropagation();const a=AUT.find(x=>x.num===ra.dataset.autreat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("aut",autKey(a.num),a);logAct("Autorizações","Reativou autorização",a.num,a.placa+" · "+a.nome,null,{campos:[{c:"Situação",a:"Revogada",d:autStatus(a)}],snapshot:snapAut(a)});autTable();if(autSel===a.num)autPreview();toast(autIsValid(a)?"Autorização "+a.num+" ativa novamente":"Autorização "+a.num+" reativada, mas o prazo já venceu");return}
+    const dl=e.target.closest("[data-autdel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=AUT.findIndex(x=>x.num===dl.dataset.autdel);if(i<0)return;const a=AUT[i];AUT.splice(i,1);fbPush(a,true);dbDel("aut",autKey(a.num));logAct("Autorizações","Excluiu autorização",a.num,a.placa+" · "+a.nome,null,{snapshot:snapAut(a)});if(autSel===a.num){autSel=null;refresh()}autTable();toast("Autorização "+a.num+" excluída");return}
     if(e.target.id==="autNew"){e.preventDefault();autSel=null;if(autEdit)autEditOff();refresh();return}
     const row=e.target.closest("[data-aut]");if(row){autSel=row.dataset.aut;autPreview();$("#autPrev").scrollIntoView({behavior:"smooth",block:"center"})}
   });
@@ -1607,7 +1607,7 @@ async function saveTlPDF(num,btn){
   const dl=webDL();
   if(!dl){toast("Download de PDF indisponível nesta visualização. Abra a página no claude.ai");return}
   btn&&(btn.disabled=true);
-  try{await dl.save({filename:"Transito Livre "+a.num.replace("/","-")+" "+a.placa+".pdf",data:await passPDFExact(a,"tl")});toast("PDF do Trânsito Livre "+a.num+" salvo");logAct("Trânsito Livre","Baixou PDF do Trânsito Livre",a.num,a.placa)}
+  try{await dl.save({filename:"Transito Livre "+a.num.replace("/","-")+" "+a.placa+".pdf",data:await passPDFExact(a,"tl")});toast("PDF do Trânsito Livre "+a.num+" salvo");logAct("Trânsito Livre","Baixou PDF do Trânsito Livre",a.num,a.placa+" · "+(a.nome||""),null,{snapshot:snapTl(a)})}
   catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="rate_limited"?"Já há um download aguardando confirmação":"Não foi possível salvar o PDF ("+(c||"erro")+")")}
   finally{btn&&(btn.disabled=false)}
 }
@@ -1643,12 +1643,12 @@ VIEWS.transito.after=function(v){
     if(!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(a.placa)){toast("Placa inválida. Use o formato ABC1D23 ou ABC1234");$("#tPlaca").focus();return}
     if(a.ate<a.de){toast("A data final precisa ser depois da data inicial");return}
     if(tlEdit){const o=TL.find(x=>x.num===tlEdit);if(!o){tlEditOff();return}
-      Object.assign(o,{nome:a.nome,placa:a.placa,veic:a.veic,fin:a.fin,evento:a.evento,de:a.de,ate:a.ate,editadoPor:SESS.me.email,editadoEm:Date.now()});
-      dbSet("tl",autKey(o.num),o);fbPush(o,false);logAct("Trânsito Livre","Editou Trânsito Livre",o.num,o.placa);
+      const antes={...o};Object.assign(o,{nome:a.nome,placa:a.placa,veic:a.veic,fin:a.fin,evento:a.evento,de:a.de,ate:a.ate,editadoPor:SESS.me.email,editadoEm:Date.now()});
+      dbSet("tl",autKey(o.num),o);fbPush(o,false);{const df=diffAut(antes,o);logAct("Trânsito Livre","Editou Trânsito Livre",o.num,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapTl(o)})}
       const n=o.num;tlEditOff();tlSel=n;tlTable();tlPreview();toast("Trânsito Livre "+n+" atualizado");return}
     if(TL.some(x=>x.num===a.num)){toast("O nº "+a.num+" já foi usado. Ajuste o número");return}
     delete a.draft; a.emitida=Date.now(); a.criadoPor=SESS.me.email; a.criadoNome=SESS.me.nome; TL.unshift(a); dbSet("tl",autKey(a.num),a);
-    logAct("Trânsito Livre","Emitiu Trânsito Livre",a.num,a.placa+" · "+a.veic+" · "+a.evento+" · até "+dBRs(a.ate));
+    logAct("Trânsito Livre","Emitiu Trânsito Livre",a.num,a.placa+" · "+a.nome+" · "+a.evento+" · até "+dBRs(a.ate),null,{snapshot:snapTl(a)});
     tlSel=a.num; tlDraft.code=null; tlNext++; f.reset(); $("#tDe").value=dISO(new Date()); $("#tAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate())); $("#tNum").value=tlNext; $("#tCode").value=(tlDraft.code=autCode("TL"));
     tlTable(); tlPreview(); toast("Trânsito Livre "+a.num+" emitido para "+a.placa)});
   $("#tlPdfBtn").onclick=function(){if(!tlSel){toast("Emita a autorização antes de baixar o PDF");return}saveTlPDF(tlSel,this)};
@@ -1656,9 +1656,9 @@ VIEWS.transito.after=function(v){
     const pr=e.target.closest("[data-tlprint]");if(pr){e.stopPropagation();tlSel=pr.dataset.tlprint;tlPreview();setTimeout(()=>window.print(),250);return}
     const ed=e.target.closest("[data-tledit]");if(ed){e.stopPropagation();tlEditOn(ed.dataset.tledit);return}
     const pb=e.target.closest("[data-tlpdf]");if(pb){e.stopPropagation();saveTlPDF(pb.dataset.tlpdf,pb);return}
-    const rv=e.target.closest("[data-tlrev]");if(rv){e.stopPropagation();const a=TL.find(x=>x.num===rv.dataset.tlrev);a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("tl",autKey(a.num),a);logAct("Trânsito Livre","Revogou Trânsito Livre",a.num,a.placa);tlTable();if(tlSel===a.num)tlPreview();toast("Trânsito Livre "+a.num+" revogado");return}
-    const ra=e.target.closest("[data-tlreat]");if(ra){e.stopPropagation();const a=TL.find(x=>x.num===ra.dataset.tlreat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("tl",autKey(a.num),a);logAct("Trânsito Livre","Reativou Trânsito Livre",a.num,a.placa);tlTable();if(tlSel===a.num)tlPreview();toast(autIsValid(a)?"Trânsito Livre "+a.num+" ativo novamente":"Trânsito Livre "+a.num+" reativado, mas o prazo já venceu");return}
-    const dl=e.target.closest("[data-tldel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=TL.findIndex(x=>x.num===dl.dataset.tldel);if(i<0)return;const a=TL[i];TL.splice(i,1);fbPush(a,true);dbDel("tl",autKey(a.num));logAct("Trânsito Livre","Excluiu Trânsito Livre",a.num,a.placa);if(tlSel===a.num){tlSel=null;refresh()}tlTable();toast("Trânsito Livre "+a.num+" excluído");return}
+    const rv=e.target.closest("[data-tlrev]");if(rv){e.stopPropagation();const a=TL.find(x=>x.num===rv.dataset.tlrev);a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("tl",autKey(a.num),a);logAct("Trânsito Livre","Revogou Trânsito Livre",a.num,a.placa+" · "+(a.nome||""),null,{campos:[{c:"Situação",a:"Ativa",d:"Revogada"}],snapshot:snapTl(a)});tlTable();if(tlSel===a.num)tlPreview();toast("Trânsito Livre "+a.num+" revogado");return}
+    const ra=e.target.closest("[data-tlreat]");if(ra){e.stopPropagation();const a=TL.find(x=>x.num===ra.dataset.tlreat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("tl",autKey(a.num),a);logAct("Trânsito Livre","Reativou Trânsito Livre",a.num,a.placa+" · "+(a.nome||""),null,{campos:[{c:"Situação",a:"Revogada",d:autStatus(a)}],snapshot:snapTl(a)});tlTable();if(tlSel===a.num)tlPreview();toast(autIsValid(a)?"Trânsito Livre "+a.num+" ativo novamente":"Trânsito Livre "+a.num+" reativado, mas o prazo já venceu");return}
+    const dl=e.target.closest("[data-tldel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=TL.findIndex(x=>x.num===dl.dataset.tldel);if(i<0)return;const a=TL[i];TL.splice(i,1);fbPush(a,true);dbDel("tl",autKey(a.num));logAct("Trânsito Livre","Excluiu Trânsito Livre",a.num,a.placa+" · "+(a.nome||""),null,{snapshot:snapTl(a)});if(tlSel===a.num){tlSel=null;refresh()}tlTable();toast("Trânsito Livre "+a.num+" excluído");return}
     if(e.target.id==="tlNew"){e.preventDefault();tlSel=null;if(tlEdit)tlEditOff();refresh();return}
     const row=e.target.closest("[data-tl]");if(row){tlSel=row.dataset.tl;tlPreview();$("#tlPrev").scrollIntoView({behavior:"smooth",block:"center"})}
   });
@@ -1738,7 +1738,7 @@ $("#osForm").addEventListener("submit",e=>{
   const tp=TIPOS.find(t=>t.k===$("#fTipo").value), pr=PRIO[$("#fPrio").value], ab=new Date();
   const o={id:"OS-2026-"+String(lastNum()+1).padStart(4,"0"),titulo:$("#fTitulo").value.trim(),tipo:tp.k,secretaria:tp.sec,equipe:tp.eq[0],bairro:$("#fBairro").value,end:$("#fEnd").value.trim()||"Endereço a confirmar",prioridade:pr.k,status:"Aberta",aberta:ab,inicio:null,concluida:null,prazo:new Date(ab.getTime()+pr.sla*DAY),resp:"A definir",origem:$("#fOrigem").value,desc:$("#fDesc").value.trim()};
   o.criadoPor=SESS.me.email; o.criadoNome=SESS.me.nome; o.criadoEm=new Date();
-  OS.unshift(o); dbSet("os",o.id,osSer(o)); logAct("OS","Registrou OS",o.id,o.titulo+" · "+o.bairro+" · "+o.prioridade);
+  OS.unshift(o); dbSet("os",o.id,osSer(o)); logAct("OS","Registrou OS",o.id,o.titulo+" · "+o.bairro+" · "+o.prioridade,null,{snapshot:{"Nº":o.id,"Título":o.titulo,"Tipo":o.tipo,"Prioridade":o.prioridade,"Secretaria":o.secretaria,"Bairro":o.bairro,"Origem":o.origem,"Situação":o.status}});
   closeAll(); toast(`${o.id} registrada e enviada para ${o.equipe}`); route(); setTimeout(()=>openOS(o.id),250);
 });
 
@@ -1770,11 +1770,24 @@ function dbSet(col,id,data){
   if(!SESS.db) return Promise.resolve();
   return SESS.db.doc(col+"/"+id).set(data).catch(e=>{toast("Não foi possível salvar no banco ("+(e&&e.code||"erro")+"). Verifique se você tem permissão de edição.")});
 }
-function logAct(cat,acao,alvo,detalhe,who){
+const DEVI=(()=>{try{const u=navigator.userAgent||"";
+  const nav=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/SamsungBrowser/.test(u)?"Samsung Internet":/Firefox\//.test(u)?"Firefox":/Chrome\//.test(u)?"Chrome":/Safari\//.test(u)?"Safari":"Navegador";
+  const so=/Windows/.test(u)?"Windows":/Android/.test(u)?"Android":/iPhone|iPad|iPod/.test(u)?"iOS":/Mac OS X/.test(u)?"macOS":/Linux/.test(u)?"Linux":"Sistema";
+  const tipo=/iPad|Tablet/.test(u)?"Tablet":/Mobi|Android|iPhone/.test(u)?"Celular":"Computador";
+  const app=(matchMedia("(display-mode: standalone)").matches||navigator.standalone)?"App instalado":"Navegador";
+  return {nav,so,tipo,app,tela:screen.width+"x"+screen.height,idioma:navigator.language||"",fuso:Intl.DateTimeFormat().resolvedOptions().timeZone||""}}catch(_){return {}}})();
+const SESSID=Math.random().toString(36).slice(2,8).toUpperCase();
+function logAct(cat,acao,alvo,detalhe,who,dados){
   const me=who||SESS.me||{email:"—",nome:"Sistema"};
-  const e={t:Date.now(),email:me.email,nome:me.nome,cat,acao,alvo:alvo||"",detalhe:detalhe||""};
+  const e={t:Date.now(),email:me.email,nome:me.nome,cat,acao,alvo:alvo||"",detalhe:detalhe||"",disp:DEVI,sessao:SESSID};
+  if(dados)e.dados=dados;
   if(SESS.db) SESS.db.collection("log").add(e).catch(()=>{}); else {LOG.unshift(e); refreshData()}
 }
+/* resumos para o log: o que existia e o que mudou */
+const dFmt=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""))?dBRs(v):(v===undefined||v===null||v===""?"—":String(v));
+const snapAut=a=>({"Nº":a.num,"Código QR":a.code,"Responsável":a.nome,"Placa":a.placa,"Veículo":a.veic,"Praia":a.praia,"Finalidade":a.fin,"Válida de":dFmt(a.de),"Até":a.ate?dFmt(a.ate):"sem data final","Situação":a.revogada?"Revogada":autStatus(a)});
+const snapTl=a=>({"Nº":a.num,"Código QR":a.code,"Motorista/responsável":a.nome,"Placa":a.placa,"Veículo":a.veic,"Finalidade":a.fin,"Evento/órgão":a.evento,"Válida de":dFmt(a.de),"Até":dFmt(a.ate),"Situação":a.revogada?"Revogada":autStatus(a)});
+const diffAut=(o,n)=>[["nome","Responsável"],["placa","Placa"],["veic","Veículo"],["praia","Praia"],["fin","Finalidade"],["evento","Evento/órgão"],["de","Válida de"],["ate","Até"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 let refreshQ=0;
 function refreshData(){
   if(!SESS.me) return; cancelAnimationFrame(refreshQ);
@@ -1803,7 +1816,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v21";window.APPV=APPV;
+const APPV="v22";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1833,7 +1846,7 @@ async function onAuth(user){
     SESS.users=[structuredClone(u)];
     if(!SUBS.length)subscribe();
     SESS.fresh=!SESS.me;enter(u,!SESS.fresh);
-    if(SESS.fresh)logAct("Acesso","Entrou no sistema",u.email,"")
+    if(SESS.fresh)logAct("Acesso","Entrou no sistema",u.email,(DEVI.nav||"")+" · "+(DEVI.so||"")+" · "+(DEVI.tipo||""))
   }catch(e){SESS.msg="Não foi possível carregar seu acesso ("+(e&&e.code||"erro")+").";FA.signOut()}
 }
 function showLogin(msg){
@@ -1861,7 +1874,7 @@ function enter(u,silent){
   if(!silent) toast("Bem-vindo(a), "+u.nome);
 }
 function logout(forced){
-  if(SESS.me&&!forced) logAct("Acesso","Saiu do sistema",SESS.me.email,"");
+  if(SESS.me&&!forced) logAct("Acesso","Saiu do sistema",SESS.me.email,(DEVI.nav||"")+" · "+(DEVI.so||""));
   closeAll(); if(forced)SESS.msg="Sua sessão foi encerrada porque o usuário foi desativado.";
   setTimeout(()=>FA&&FA.signOut(),80);
 }
@@ -1875,15 +1888,22 @@ const isAdmin=()=>SESS.me&&SESS.me.perfil==="Administrador";
 
 /* ---------- Log (painel em Backup) ---------- */
 const LF={cat:"Todos",q:"",page:0};
+function logPanel(e){
+  const d=new Date(e.t),kv=(o)=>Object.entries(o||{}).filter(([,v])=>v!==undefined&&v!==null&&v!=="").map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+  const dd=e.dados||{},ds=e.disp||{};
+  const camp=dd.campos&&dd.campos.length?`<div><div class="eyebrow" style="margin-bottom:6px">O que mudou</div><div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Campo</th><th>Antes</th><th>Depois</th></tr></thead><tbody>${dd.campos.map(c=>`<tr style="cursor:default"><td style="font-weight:600">${esc(c.c)}</td><td style="color:var(--crit)">${esc(c.a)}</td><td style="color:var(--ok);font-weight:600">${esc(c.d)}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+  const snap=dd.snapshot?`<div><div class="eyebrow" style="margin-bottom:6px">Dados do registro nesse momento</div><dl class="meta" style="margin:0">${kv(dd.snapshot)}</dl></div>`:"";
+  const disp=ds.nav?`<div><div class="eyebrow" style="margin-bottom:6px">De onde foi feito</div><dl class="meta" style="margin:0">${kv({"Navegador":ds.nav,"Sistema":ds.so,"Aparelho":ds.tipo,"Aberto como":ds.app,"Tela":ds.tela,"Idioma":ds.idioma,"Fuso":ds.fuso,"Sessão":e.sessao})}</dl></div>`:`<div class="t2">Registro antigo: sem dados do dispositivo.</div>`;
+  return `<div style="display:grid;gap:16px;padding:6px 4px"><dl class="meta" style="margin:0">${kv({"Data e hora":d.toLocaleString("pt-BR",{dateStyle:"full",timeStyle:"medium"}),"Usuário":e.nome+" ("+e.email+")","Categoria":e.cat,"Ação":e.acao,"Registro":e.alvo,"Resumo":e.detalhe})}</dl>${camp}${snap}${disp}</div>`}
 const LOGCATS=["Todos","OS","Autorizações","Trânsito Livre","Acesso","Usuários","Sistema"];
 const catPill={"Trânsito Livre":"p-crit","OS":"p-aberta","Autorizações":"p-ok","Acesso":"p-agu","Usuários":"p-exec","Sistema":"p-cancel"};
 function logTable(){
   const el=$("#logRows"); if(!el) return;
   const q=LF.q.trim().toLowerCase();
-  const list=LOG.filter(e=>(LF.cat==="Todos"||e.cat===LF.cat)&&(!q||[e.nome,e.email,e.acao,e.alvo,e.detalhe].join(" ").toLowerCase().includes(q)));
+  const list=LF.cur=LOG.filter(e=>(LF.cat==="Todos"||e.cat===LF.cat)&&(!q||[e.nome,e.email,e.acao,e.alvo,e.detalhe,e.dados?JSON.stringify(e.dados):""].join(" ").toLowerCase().includes(q)));
   const per=20,pages=Math.max(1,Math.ceil(list.length/per)); LF.page=Math.min(LF.page,pages-1);
   document.querySelectorAll("#logChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===LF.cat);c.querySelector("b").textContent=k==="Todos"?LOG.length:LOG.filter(e=>e.cat===k).length});
-  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Data e hora</th><th>Usuário</th><th>Categoria</th><th>Ação</th><th>Registro</th><th>Detalhe</th></tr></thead><tbody>${list.slice(LF.page*per,LF.page*per+per).map(e=>{const d=new Date(e.t);return `<tr style="cursor:default"><td class="num" style="white-space:nowrap">${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}</td><td><div class="t1">${esc(e.nome)}</div><div class="t2">${esc(e.email)}</div></td><td><span class="pill ${catPill[e.cat]||"p-cancel"}">${esc(e.cat)}</span></td><td style="font-weight:600">${esc(e.acao)}</td><td><span class="mono">${esc(e.alvo)}</span></td><td style="color:var(--muted)">${esc(e.detalhe)}</td></tr>`}).join("")}</tbody></table></div>
+  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Data e hora</th><th>Usuário</th><th>Categoria</th><th>Ação</th><th>Registro</th><th>Detalhe</th><th>Dispositivo</th></tr></thead><tbody>${list.slice(LF.page*per,LF.page*per+per).map((e,ix)=>{const d=new Date(e.t);return `<tr data-lg="${LF.page*per+ix}" style="cursor:pointer" title="Clique para ver tudo"><td class="num" style="white-space:nowrap">${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}</td><td><div class="t1">${esc(e.nome)}</div><div class="t2">${esc(e.email)}</div></td><td><span class="pill ${catPill[e.cat]||"p-cancel"}">${esc(e.cat)}</span></td><td style="font-weight:600">${esc(e.acao)}</td><td><span class="mono">${esc(e.alvo)}</span></td><td style="color:var(--muted)">${esc(e.detalhe)}${e.dados&&e.dados.campos&&e.dados.campos.length?` <span class="pill p-aberta" style="margin-left:4px">${e.dados.campos.length} alteração(ões)</span>`:""}</td><td class="t2" style="white-space:nowrap">${e.disp?esc([e.disp.nav,e.disp.so].filter(Boolean).join(" · "))+"<div>"+esc(e.disp.tipo||"")+(e.disp.app==="App instalado"?" · app":"")+"</div>":"—"}</td></tr>`}).join("")}</tbody></table></div>
     <div class="pager"><span><b class="num" style="color:var(--fg)">${nf(list.length)}</b> registros · página ${LF.page+1} de ${pages}</span><div style="display:flex;gap:6px"><button class="btn sm" id="lgPrev" ${LF.page?"":"disabled"}>Anterior</button><button class="btn sm" id="lgNext" ${LF.page<pages-1?"":"disabled"}>Próxima</button></div></div>`
     :`<div class="empty">${LOG.length?"Nenhum registro com esse filtro.":"Nenhuma atividade registrada ainda. Logins, OS e autorizações aparecem aqui assim que acontecerem."}</div>`;
   const pv=$("#lgPrev"),nx=$("#lgNext"); if(pv){pv.onclick=()=>{LF.page--;logTable()};nx.onclick=()=>{LF.page++;logTable()}}
@@ -1909,6 +1929,10 @@ VIEWS.backup.after=function(){
   backupStats(); logTable();
   if($("#logChips"))$("#logChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;LF.cat=c.dataset.k;LF.page=0;logTable()};
   if($("#logQ"))$("#logQ").oninput=e=>{LF.q=e.target.value;LF.page=0;logTable()};
+  if($("#logRows"))$("#logRows").onclick=ev=>{const tr=ev.target.closest("tr[data-lg]");if(!tr)return;
+    const nx=tr.nextElementSibling;if(nx&&nx.classList.contains("lg-det")){nx.remove();return}
+    const e=(LF.cur||[])[+tr.dataset.lg];if(!e)return;const r=document.createElement("tr");r.className="lg-det";r.style.cursor="default";
+    r.innerHTML=`<td colspan="7" style="background:rgba(43,228,224,.05)">${logPanel(e)}</td>`;tr.after(r)};
   if(!$("#bkgo"))return;
   $("#bkgo").onclick=async function(){
     if(!isOwner()){toast("Download restrito ao administrador principal");return}
@@ -1957,7 +1981,7 @@ VIEWS.usuarios.after=function(v){
       delete u.salt;delete u.hash;
       await dbSet("usuarios",ukey(email),u);
       if(ex&&p1){try{await FA.sendPasswordResetEmail(email)}catch(_){}}
-      logAct("Usuários",ex?"Atualizou usuário":"Criou usuário",email,u.perfil);
+      logAct("Usuários",ex?"Atualizou usuário":"Criou usuário",email,u.nome+" · "+u.perfil,null,{snapshot:{"Nome":u.nome,"E-mail":email,"Perfil":u.perfil},campos:ex?[["nome","Nome"],["perfil","Perfil"]].filter(([k])=>String(ex[k]||"")!==String(u[k]||"")).map(([k,c])=>({c,a:dFmt(ex[k]),d:dFmt(u[k])})):undefined});
       {const t=ex?(p1?"Usuário atualizado e link de nova senha enviado por e-mail":"Usuário atualizado"):"Usuário criado. Passe a senha provisória para "+u.nome;toast(t);msg(t+" ("+email+")",true)}
     }else{
       if(p1.length<6){toast("Informe a nova senha com pelo menos 6 caracteres");return}
@@ -1967,7 +1991,7 @@ VIEWS.usuarios.after=function(v){
     }finally{btn.disabled=false}
   };
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=async e=>{const b=e.target.closest("[data-utog]");if(!b||!isAdmin())return;const u=SESS.users.find(x=>ukey(x.email)===ukey(b.dataset.utog));if(!u)return;
-    u.ativo=u.ativo===false; delete u.salt;delete u.hash; await dbSet("usuarios",ukey(u.email),u); logAct("Usuários",u.ativo?"Reativou usuário":"Desativou usuário",u.email,""); toast(u.ativo?"Usuário reativado":"Usuário desativado"); if(!SESS.db) route(true)});
+    u.ativo=u.ativo===false; delete u.salt;delete u.hash; await dbSet("usuarios",ukey(u.email),u); logAct("Usuários",u.ativo?"Reativou usuário":"Desativou usuário",u.email,u.nome+" · "+u.perfil,null,{campos:[{c:"Acesso",a:u.ativo?"Desativado":"Ativo",d:u.ativo?"Ativo":"Desativado"}]}); toast(u.ativo?"Usuário reativado":"Usuário desativado"); if(!SESS.db) route(true)});
 };
 
 /* ================= Eventos globais ================= */
