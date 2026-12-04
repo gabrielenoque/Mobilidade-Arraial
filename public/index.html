@@ -681,7 +681,7 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
   body.has-print>*:not(#printArea){display:none!important}
   body.has-print #printArea{display:flex!important;align-items:center;justify-content:center;width:100vw;height:100vh;max-height:209mm;overflow:hidden;break-after:avoid;margin:0;padding:0}
   html:has(body.has-print),body.has-print{height:auto!important;min-height:0!important;overflow:visible!important}
-  #printArea .px{--pw:min(281mm,calc(100vw - 16mm),calc((100vh - 16mm) * 1.4485));width:var(--pw)!important;height:calc(var(--pw) / 1.4485)!important;margin:0!important;flex:none;min-width:0!important;aspect-ratio:auto!important;border-radius:12mm!important;clip-path:inset(0 round 12mm);box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  #printArea .px{width:var(--w)!important;height:auto!important;aspect-ratio:1.414!important;min-width:0!important;margin:0!important;flex:none;zoom:var(--z);border-radius:28px!important;clip-path:inset(0 round 28px);box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
   #printArea .px,#printArea .px *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -1545,7 +1545,8 @@ const autPDF=a=>passPDF(a,"pontal"), tlPDF=a=>passPDF(a,"tl");
 /* impressão pelo navegador (Ctrl+P): só o documento, ocupando a folha A4 deitada inteira */
 window.addEventListener("beforeprint",()=>{const src=document.querySelector(location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
   let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
-  pa.innerHTML="";pa.appendChild(src.cloneNode(true));document.body.classList.add("has-print")});
+  pa.innerHTML="";const W=Math.max(720,Math.round(src.getBoundingClientRect().width)||900);
+  pa.style.setProperty("--w",W+"px");pa.style.setProperty("--z",(1062/W).toFixed(4));pa.appendChild(src.cloneNode(true));document.body.classList.add("has-print")});
 window.addEventListener("afterprint",()=>{document.body.classList.remove("has-print");const pa=document.getElementById("printArea");if(pa)pa.innerHTML=""});
 let _hti=null;
 function loadHTI(){if(window.htmlToImage)return Promise.resolve(window.htmlToImage);if(_hti)return _hti;
@@ -1816,7 +1817,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v22";window.APPV=APPV;
+const APPV="v23";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
