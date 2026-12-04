@@ -50,7 +50,7 @@ async function check(code){
       else if(a.situacao==="Completo"){c2="ok";i2="✓";s2="DOCUMENTAÇÃO COMPLETA";m2="Processo de quadriciclo com a documentação completa."}
       else{c2="warn";i2="!";s2="DOCUMENTAÇÃO INCOMPLETA";m2="Este processo ainda tem documentos pendentes."}
       const up2=a.atualizado?new Date(a.atualizado).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"";
-      show(c2,i2,s2,m2,`<dl><div class="r"><dt>Tipo</dt><dd>Processo de Quadriciclo</dd></div><div class="r"><dt>Processo</dt><dd>${esc(a.num)}</dd></div></dl><div class="foot">Confira o nome do requerente no documento original.<div class="upd">Código ${esc(code)}${up2?" · atualizado em "+esc(up2):""}</div></div>`);return}
+      show(c2,i2,s2,m2,`<dl><div class="r"><dt>Tipo</dt><dd>Processo de Quadriciclo</dd></div><div class="r"><dt>Processo</dt><dd>${esc(a.num)}</dd></div><div class="r"><dt>Requerente</dt><dd>${esc(a.requerente||"—")}</dd></div></dl><div class="foot">Confira se o requerente é o mesmo do documento.<div class="upd">Código ${esc(code)}${up2?" · atualizado em "+esc(up2):""}</div></div>`);return}
     const tipo=a.tipo==="tl"?"Trânsito Livre":"Acesso ao Pontal";
     let cls,ic,st,msg;
     if(a.excluida){cls="bad";ic="✕";st="CANCELADA";msg="Esta autorização foi cancelada pela Prefeitura."}

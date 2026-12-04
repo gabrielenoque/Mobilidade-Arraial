@@ -1262,7 +1262,7 @@ function fbAuto(){[...AUT,...TL,...QUA].forEach(a=>{if(a&&a.code&&!a.draft&&!FB.
 function fbSet(st,erro){FB.status=st;const el=document.getElementById("fbStatus");if(el){el.textContent=st;el.style.color=erro?"var(--crit)":"var(--ok)"}}
 function fbPush(a,del){
   if(!a||!a.code||a.draft||!SESS.db)return Promise.resolve();
-  const reg={tipo:"proc" in a?"qua":"evento" in a?"tl":"pontal",num:String(a.num||""),placa:String(a.placa||""),de:String(a.de||""),ate:String(a.ate||""),destino:String(a.praia||a.evento||""),revogada:!!a.revogada||a.obs==="Cancelado",situacao:String(a.obs||""),excluida:!!del,atualizado:firebase.firestore.FieldValue.serverTimestamp()};
+  const reg={tipo:"proc" in a?"qua":"evento" in a?"tl":"pontal",num:String(a.num||""),placa:String(a.placa||""),de:String(a.de||""),ate:String(a.ate||""),destino:String(a.praia||a.evento||""),revogada:!!a.revogada||a.obs==="Cancelado",situacao:String(a.obs||""),requerente:"proc" in a?String(a.nome||""):"",excluida:!!del,atualizado:firebase.firestore.FieldValue.serverTimestamp()};
   FB.fila=FB.fila.then(async()=>{try{await SESS.db.doc("verificacao/"+a.code).set(reg);FB.ok.add(a.code+"|"+reg.revogada);FB.avisou=false;fbSet("Consulta pública sincronizada às "+new Date().toLocaleTimeString("pt-BR"))}
     catch(e){const m=(e&&e.code)||"falha de rede";fbSet("Falha ao sincronizar a consulta pública ("+m+")",true);if(!FB.avisou){FB.avisou=true;toast("Não consegui atualizar a consulta pública do QR ("+m+")")}}});
   return FB.fila}
@@ -1836,7 +1836,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v25";window.APPV=APPV;
+const APPV="v26";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
