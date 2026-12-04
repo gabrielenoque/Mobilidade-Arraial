@@ -639,9 +639,10 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
 .nib-configuracoes{--n1:#C084FC;--n2:#7C3AED}
 .nib-usuarios{--n1:#FB923C;--n2:#EA580C}
 .nib-backup{--n1:#38BDF8;--n2:#0284C7}
-.nib-quadriciclo{--n1:#A3E635;--n2:#4D7C0F}
+.nib-quadriciclo{--n1:#FF4B4B;--n2:#D90F1E}
+.ni-quadriciclo .n-wh{transform-box:view-box}
 .nib .ic.ni.ni-quadriciclo,.nav a.on .nib .ic.ni.ni-quadriciclo,.nav a:hover .nib .ic.ni.ni-quadriciclo{width:24px;height:24px;stroke-width:1.7}
-.nav a.on .ni-quadriciclo .n-wh,.nav a:hover .ni-quadriciclo .n-wh{animation:qTread .5s linear infinite}
+.nav a.on .ni-quadriciclo .n-wh,.nav a:hover .ni-quadriciclo .n-wh{animation:nSpin .8s linear infinite}
 .nav a.on .ni-quadriciclo .n-qbody,.nav a:hover .ni-quadriciclo .n-qbody{animation:qBob .45s ease-in-out infinite alternate}
 @keyframes qTread{from{transform:translateY(0)}to{transform:translateY(.6px)}}
 .nav a.on .ni-quadriciclo .n-hl,.nav a:hover .ni-quadriciclo .n-hl{animation:qHl .6s ease-in-out infinite alternate}
@@ -800,7 +801,7 @@ const NIC={
   pontal:'<path d="M9.6 21.5 10.6 10h2.8l1 11.5"/><path d="M7.5 21.5h9M10.6 10V7.2h2.8V10M10.2 7.2 12 5.3l1.8 1.9M10.3 14.5h3.4"/><g class="n-beam bl"><path d="M10.4 8.6 3 6.4v4.4z" fill="#FFE27A" stroke="none" opacity=".9"/></g><g class="n-beam br"><path d="M13.6 8.6 21 6.4v4.4z" fill="#FFE27A" stroke="none" opacity=".9"/></g>',
   configuracoes:'<g class="n-gear"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M5.4 18.6l2-2M16.6 7.4l2-2"/></g>',
   usuarios:'<circle cx="16.5" cy="7.5" r="2.8" opacity=".6"/><path d="M14.5 13.2a5 5 0 0 1 7 4.6" opacity=".6"/><g class="n-bob"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0"/></g>',
-  quadriciclo:'<g class="n-qbody"><path d="M5.5 4.6h13M5.5 4.6v1.6M18.5 4.6v1.6"/><path d="M9 8.2c0-1 .8-1.6 3-1.6s3 .6 3 1.6v3.2H9z"/><circle class="n-hl" cx="12" cy="9.2" r="1.1" fill="currentColor"/><path d="M7 12h10M8 13.8h8M9.2 15.4h5.6"/><path d="M6.4 6.2 9 8.4M17.6 6.2 15 8.4"/></g><g class="n-wh"><rect x="1.8" y="9.2" width="4.4" height="9.6" rx="1.6"/><path d="M1.8 12.4h4.4M1.8 15.6h4.4"/><rect x="17.8" y="9.2" width="4.4" height="9.6" rx="1.6"/><path d="M17.8 12.4h4.4M17.8 15.6h4.4"/></g><path d="M6.2 14.2h2.4M15.4 14.2h2.4"/><path d="M4 21h16" stroke-width="1.2"/>',
+  quadriciclo:'<g class="n-qbody"><path d="M5.5 13.2 8.6 9h6.2l2.4 3h2.3v2.6H5.5z" fill="currentColor"/><path d="M14.4 9 15.6 4.6M13.2 4.6h4" stroke-width="2.2"/><path d="M20.6 10.6h1.6" stroke-width="2.4" class="n-hl"/></g><g class="n-wh" style="transform-origin:6px 17px"><circle cx="6" cy="17" r="4" stroke-width="2.2"/><path d="M6 14.2v5.6M3.2 17h5.6" stroke-width="1.4"/></g><g class="n-wh" style="transform-origin:18px 17px"><circle cx="18" cy="17" r="4" stroke-width="2.2"/><path d="M18 14.2v5.6M15.2 17h5.6" stroke-width="1.4"/></g>',
   backup:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5"/><g class="n-up"><path d="M12 21v-8M9 15.5l3-3 3 3"/></g>'
 };
 
@@ -1868,7 +1869,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v30";window.APPV=APPV;
+const APPV="v31";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
