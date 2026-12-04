@@ -385,20 +385,17 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 
 .qs-r{container-type:inline-size;width:100%;aspect-ratio:1;position:relative;border-radius:50%;background:#fff;filter:drop-shadow(0 8px 14px rgba(0,0,0,.28));-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#0B2A55;font-family:var(--f-body)}
 .qs-r>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.qr-c{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58cqw;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.5cqw}
-.qr-l{width:6cqw;height:6cqw;border-radius:50%;background:#fff;object-fit:cover;margin-bottom:-.3cqw}
-.qr-t{font-family:"Russo One",var(--f-display);font-weight:400;font-size:5.1cqw;letter-spacing:.06em;line-height:1;color:#0B2A55}
-.qr-q{width:27cqw;aspect-ratio:1;border:.6cqw solid #0E7C66;border-radius:1.6cqw;padding:.9cqw;background:#fff}
+.qr-c{position:absolute;left:50%;top:12.5cqw;transform:translateX(-50%);width:66cqw;display:flex;flex-direction:column;align-items:center;text-align:center}
+.qr-l{width:5.2cqw;height:5.2cqw;border-radius:50%;background:#fff;object-fit:cover}
+.qr-t{font-family:"Russo One",var(--f-display);font-weight:400;font-size:4.2cqw;letter-spacing:.12em;line-height:1;color:#0B2A55;margin:1cqw 0 1.2cqw}
+.qr-q{width:44cqw;aspect-ratio:1;border:.9cqw solid #0B2A55;border-radius:2cqw;padding:1.7cqw;background:#fff;box-shadow:0 0 0 .5cqw #fff,0 0 0 .9cqw #0E7C66}
 .qr-q svg{width:100%;height:100%;display:block}
-.qr-c code{font-family:var(--f-mono);font-size:2.5cqw;letter-spacing:.16em;font-weight:700;line-height:1}
-.qr-p{font-family:"Russo One",var(--f-display);font-size:4.9cqw;line-height:1;margin-top:.4cqw}
-.qr-p small{font-family:var(--f-mono);font-size:2cqw;letter-spacing:.12em;text-transform:uppercase;color:#0B6554;margin-right:.6cqw}
-.qr-n{font-size:3.1cqw;font-weight:800;line-height:1.1;text-transform:uppercase;overflow-wrap:anywhere;max-width:56cqw}
-.qr-d{font-family:var(--f-mono);font-size:1.9cqw;color:#0B6554;letter-spacing:.04em;line-height:1.1}
-.qs-s{color:#fff;font-size:2.4cqw;font-weight:800;letter-spacing:.1em;padding:.7cqw 2.4cqw;border-radius:99px;margin-top:.3cqw}
+.qr-p{font-family:"Russo One",var(--f-display);font-size:5.4cqw;line-height:1;margin-top:2cqw;letter-spacing:.02em}
+.qr-n{font-size:2.5cqw;font-weight:800;line-height:1.1;text-transform:uppercase;overflow-wrap:anywhere;max-width:46cqw;margin-top:.8cqw}
+.qs-s{color:#fff;font-size:2.1cqw;font-weight:800;letter-spacing:.08em;padding:.7cqw 2.4cqw;border-radius:99px;margin-top:1.1cqw;white-space:nowrap}
 @media print{
-  body.has-print #printArea.sheet{display:grid!important;grid-template-columns:repeat(auto-fill,70mm);grid-auto-rows:70mm;gap:5mm;justify-content:center;align-content:start;align-items:start;width:auto;height:auto;max-height:none;overflow:visible;padding:8mm 0 0;margin:0}
-  #printArea.sheet .qs-r{width:70mm;height:70mm;filter:none;break-inside:avoid;page-break-inside:avoid}
+  body.has-print #printArea.sheet{display:grid!important;grid-template-columns:repeat(auto-fill,80mm);grid-auto-rows:80mm;gap:5mm;justify-content:center;align-content:start;align-items:start;width:auto;height:auto;max-height:none;overflow:visible;padding:8mm 0 0;margin:0}
+  #printArea.sheet .qs-r{width:80mm;height:80mm;filter:none;break-inside:avoid;page-break-inside:avoid}
   #printArea.sheet .qs-r,#printArea.sheet .qs-r *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .px.pxqu{--pa:#0E7C66;--pa2:#0B6554;--pa3:#1F55D6;--pbg:#fff;--pbd:#CFE6DF;--pside:rgba(14,124,102,.4);--pband:linear-gradient(100deg,#0B2A55,#0B6554 55%,#0E7C66);--pfoot:linear-gradient(90deg,#0B2A55,#0B6554);--pstripe:#0E7C66;--pidl:#0B6554;--pidb:#0B2A55;--pbody:linear-gradient(160deg,#EDF7F4,#DDEFE9)}
@@ -1869,7 +1866,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v32";window.APPV=APPV;
+const APPV="v33";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2096,7 +2093,7 @@ VIEWS.quadriciclo=function(){
     <div style="display:grid;gap:8px;margin-top:12px"><button class="btn" id="quaImpBtn" type="button">${I(IC.dl)}Importar planilha (.xlsx)</button><input type="file" id="quaFile" accept=".xlsx,.xls,.csv" hidden><div class="t2" id="quaImpMsg" style="font-size:12px"></div></div></section>
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
-  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 7 cm com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
+  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
     <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
       <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="quaQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(QF.q)}" style="width:100%"></label><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section></div>`;
@@ -2127,27 +2124,27 @@ function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;qua
 function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;quaDownload([a,a],"Etiqueta Quadriciclo "+a.proc,btn)}
 
 let quaPrintList=null;
-const QS_MM=70, QS_GAP=5;
+const QS_MM=80, QS_GAP=5;
 function quaSticker(a){
   const e=esc,st=String(a.obs||""),col=st==="Completo"?"#16A34A":st==="Cancelado"?"#C8102E":"#D97706",id=String(a.code||"x").replace(/[^A-Za-z0-9]/g,"");
   const ok=["apolices","certificados","regfiscal","danfe"].filter(k=>quaOk(a[k])).length,mt=microTxt(a,5).replace(/✦/g,"•");
   let rings="";for(let r=22;r<=70;r+=3.2)rings+=`<circle cx="100" cy="100" r="${r}"/>`;
   const ano=(String(a.proc||"").match(/(\d{4})\s*$/)||[])[1]||"";
   return `<div class="qs-r"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>
-    <path id="qa${id}" d="M 100 100 m -80,0 a 80,80 0 1,1 160,0"/><path id="qb${id}" d="M 100 100 m -88.5,0 a 88.5,88.5 0 1,0 177,0"/><path id="qm${id}" d="M 100 100 m -70.5,0 a 70.5,70.5 0 1,1 141,0 a 70.5,70.5 0 1,1 -141,0"/>
-    <clipPath id="qc${id}"><circle cx="100" cy="100" r="74"/></clipPath>
-    <linearGradient id="qg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B2A55"/><stop offset=".6" stop-color="#0B6554"/><stop offset="1" stop-color="#0E7C66"/></linearGradient></defs>
-    <circle cx="100" cy="100" r="99" fill="url(#qg${id})"/><circle cx="100" cy="100" r="96.5" fill="none" stroke="#fff" stroke-width=".8" opacity=".85"/><circle cx="100" cy="100" r="75.5" fill="none" stroke="#fff" stroke-width=".8" opacity=".85"/><circle cx="100" cy="100" r="77.4" fill="none" stroke="#E9DCC3" stroke-width=".5"/>
-    <circle cx="100" cy="100" r="74" fill="#F2F8F6"/>
-    <g clip-path="url(#qc${id})"><g fill="none" stroke="#0E7C66" stroke-width=".28" opacity=".22">${rings}</g><g transform="translate(25 25) scale(1.5)" fill="none" stroke="#0B2A55" stroke-width=".3" opacity=".16">${ROSE}</g><image href="${PMLOGO}" x="58" y="58" width="84" height="84" opacity=".07"/></g>
+    <path id="qa${id}" d="M 100 100 m -84,0 a 84,84 0 1,1 168,0"/><path id="qb${id}" d="M 100 100 m -91,0 a 91,91 0 1,0 182,0"/><path id="qm${id}" d="M 100 100 m -94.2,0 a 94.2,94.2 0 1,1 188.4,0 a 94.2,94.2 0 1,1 -188.4,0"/>
+    <clipPath id="qc${id}"><circle cx="100" cy="100" r="78"/></clipPath>
+    <linearGradient id="qg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B2A55"/><stop offset=".6" stop-color="#0B6554"/><stop offset="1" stop-color="#0E7C66"/></linearGradient><linearGradient id="qh${id}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22D3EE"/><stop offset=".35" stop-color="#A78BFA"/><stop offset=".65" stop-color="#F0ABFC"/><stop offset="1" stop-color="#FDE68A"/></linearGradient></defs>
+    <circle cx="100" cy="100" r="99" fill="url(#qg${id})"/><circle cx="100" cy="100" r="96.5" fill="none" stroke="#fff" stroke-width=".8" opacity=".85"/><circle cx="100" cy="100" r="79.6" fill="none" stroke="#fff" stroke-width=".8" opacity=".85"/><circle cx="100" cy="100" r="81.4" fill="none" stroke="#E9DCC3" stroke-width=".5"/><circle cx="100" cy="100" r="88" fill="none" stroke="url(#qh${id})" stroke-width="13" opacity=".22"/><circle cx="100" cy="100" r="93.4" fill="none" stroke="#E9DCC3" stroke-width=".4" stroke-dasharray="1 1.6"/>
+    <circle cx="100" cy="100" r="78" fill="#F2F8F6"/>
+    <g clip-path="url(#qc${id})"><g fill="none" stroke="#0E7C66" stroke-width=".28" opacity=".22">${rings}</g><image href="${PMLOGO}" x="22" y="22" width="156" height="156" opacity=".16"/></g>
     <text fill="#fff" font-size="9.6" font-weight="700" letter-spacing="1.6" text-anchor="middle" style="font-family:var(--f-display)"><textPath href="#qa${id}" startOffset="50%">PREFEITURA DE ARRAIAL DO CABO</textPath></text>
     <text fill="#fff" font-size="7.4" font-weight="700" letter-spacing="1.3" text-anchor="middle" style="font-family:var(--f-display)"><textPath href="#qb${id}" startOffset="50%">SECRETARIA DE MOBILIDADE URBANA</textPath></text>
     <text fill="#E9DCC3" font-size="8" text-anchor="middle"><textPath href="#qa${id}" startOffset="2%">★</textPath></text>
     <text fill="#E9DCC3" font-size="8" text-anchor="middle"><textPath href="#qa${id}" startOffset="98%">★</textPath></text>
-    <text font-size="2.3" fill="#0B2A55" opacity=".85" style="font-family:var(--f-mono)"><textPath href="#qm${id}" textLength="437" lengthAdjust="spacing">${e(mt)}</textPath></text></svg>
-  <div class="qr-c"><img class="qr-l" src="${PMLOGO_F}" alt=""><b class="qr-t">QUADRICICLO</b><div class="qr-q">${qrSVG(autURL(a))}</div><code>${e(a.code||"")}</code>
-    <div class="qr-p"><small>Processo</small> ${e(a.proc||"—")}</div><div class="qr-n">${e(a.nome||"Nome do requerente")}</div>
-    <div class="qr-d">${a.cadastur?"CADASTUR "+e(a.cadastur)+" · ":""}Docs ${ok}/4</div><span class="qs-s" style="background:${col}">${e(st.toUpperCase()||"—")}${ano?" · "+ano:""}</span></div></div>`}
+    <text font-size="2.4" fill="#fff" opacity=".75" style="font-family:var(--f-mono)"><textPath href="#qm${id}" textLength="590" lengthAdjust="spacing">${e(mt)}</textPath></text></svg>
+  <div class="qr-c"><img class="qr-l" src="${PMLOGO_F}" alt=""><b class="qr-t">QUADRICICLO</b><div class="qr-q">${qrSVG(autURL(a))}</div>
+    <div class="qr-p">${e(a.proc||"—")}</div><div class="qr-n">${e(a.nome||"Nome do requerente")}</div>
+    <span class="qs-s" style="background:${col}">${e(st.toUpperCase()||"—")}${ano?" · "+ano:""}</span></div></div>`}
 async function quaSheetPDF(list){
   const hti=await loadHTI();await passFontsReady();
   const {jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4",orientation:"landscape"});
