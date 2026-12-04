@@ -1713,7 +1713,7 @@ $("#osForm").addEventListener("submit",e=>{
 /* ================= Login, banco de dados e log ================= */
 const SESS={db:null,me:null,offline:false,users:[]};
 const LOG=[];
-const isOwner=()=>!!(SESS.me&&String(SESS.me.email||"").toLowerCase()===ADMIN_EMAIL);
+const isOwner=()=>{const e=(typeof FA!=="undefined"&&FA&&FA.currentUser&&FA.currentUser.email)||(SESS.me&&SESS.me.email)||"";return String(e).trim().toLowerCase()===ADMIN_EMAIL};
 const ukey=e=>String(e||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"_");
 const autKey=n=>String(n).replace(/\//g,"-");
 const hexOf=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -1771,7 +1771,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v18";window.APPV=APPV;
+const APPV="v19";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
