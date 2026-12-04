@@ -47,6 +47,7 @@ async function check(code){
     if(a.tipo==="qua"){
       let c2,i2,s2,m2;
       if(a.excluida||a.situacao==="Cancelado"){c2="bad";i2="✕";s2="CANCELADO";m2="Este processo foi cancelado pela Prefeitura."}
+      else if(a.revogada){c2="bad";i2="✕";s2="REVOGADA";m2="Esta autorização de quadriciclo foi revogada e não vale mais."}
       else if(a.situacao==="Completo"){c2="ok";i2="✓";s2="DOCUMENTAÇÃO COMPLETA";m2="Processo de quadriciclo com a documentação completa."}
       else{c2="warn";i2="!";s2="DOCUMENTAÇÃO INCOMPLETA";m2="Este processo ainda tem documentos pendentes."}
       const up2=a.atualizado?new Date(a.atualizado).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"";
