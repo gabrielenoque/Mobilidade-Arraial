@@ -1713,6 +1713,7 @@ $("#osForm").addEventListener("submit",e=>{
 /* ================= Login, banco de dados e log ================= */
 const SESS={db:null,me:null,offline:false,users:[]};
 const LOG=[];
+const isOwner=()=>!!(SESS.me&&String(SESS.me.email||"").toLowerCase()===ADMIN_EMAIL);
 const ukey=e=>String(e||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"_");
 const autKey=n=>String(n).replace(/\//g,"-");
 const hexOf=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -1767,10 +1768,10 @@ function subscribe(){
   SUBS.push(db.doc("config/seguranca").onSnapshot(s=>{const c=s.exists&&s.data()&&s.data().chave;
     if(c){if(c!==SEC.chave){SEC.chave=c;secRefresh()}}
     else if(!SEC.pedido){SEC.pedido=true;const k=secNewKey();dbSet("config","seguranca",{chave:k,criada:Date.now()})}},()=>{}));
-  SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
+  if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v17";window.APPV=APPV;
+const APPV="v18";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1857,7 +1858,7 @@ function logTable(){
 }
 function backupStats(){
   const el=$("#bkStats"); if(!el) return;
-  el.innerHTML=mini("Ordens de serviço",nf(OS.length),"registradas no banco")+mini("Autorizações",nf(AUT.length+TL.length),AUT.filter(autIsValid).length+" Pontal · "+TL.filter(autIsValid).length+" Trânsito Livre válidas")+mini("Registros no log",nf(LOG.length),LOG[0]?"último "+ago(new Date(LOG[0].t)):"nenhum ainda")+mini("Usuários",nf(SESS.users.length||1),SESS.offline?"modo local":"com acesso ao sistema");
+  el.innerHTML=mini("Ordens de serviço",nf(OS.length),"registradas no banco")+mini("Autorizações",nf(AUT.length+TL.length),AUT.filter(autIsValid).length+" Pontal · "+TL.filter(autIsValid).length+" Trânsito Livre válidas")+(isOwner()?mini("Registros no log",nf(LOG.length),LOG[0]?"último "+ago(new Date(LOG[0].t)):"nenhum ainda"):"")+mini("Usuários",nf(SESS.users.length||1),SESS.offline?"modo local":"com acesso ao sistema");
 }
 VIEWS.backup=function(){
   return `<div class="stat-row" id="bkStats"></div>
@@ -1865,16 +1866,16 @@ VIEWS.backup=function(){
    <section class="card s12" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="card-h" style="flex:1 1 320px"><div><h2>Backup manual</h2><p>Baixa um arquivo com todas as OS, autorizações, usuários e o log.</p>
      <p style="margin-top:4px">O arquivo sai em JSON para guardar no computador da Secretaria. As senhas não entram no arquivo.</p></div></div>
      <button class="btn pri" id="bkgo" style="justify-content:center">${I(IC.dl)}Baixar backup agora</button></section>
-   <section class="card s12"><div class="card-h"><div><h2>Log de atividades</h2><p>Quem criou, alterou ou baixou cada OS e autorização, e quem entrou no sistema</p></div></div>
+   ${isOwner()?`<section class="card s12"><div class="card-h"><div><h2>Log de atividades</h2><p>Quem criou, alterou ou baixou cada OS e autorização, e quem entrou no sistema</p></div></div>
      <div class="toolbar"><div class="chips" id="logChips">${LOGCATS.map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
        <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="logQ" placeholder="Buscar usuário, nº da OS ou placa" value="${esc(LF.q)}" style="width:100%"></label></div>
-     <div id="logRows"></div></section>
+     <div id="logRows"></div></section>`:""}
   </div>`;
 };
 VIEWS.backup.after=function(){
   backupStats(); logTable();
-  $("#logChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;LF.cat=c.dataset.k;LF.page=0;logTable()};
-  $("#logQ").oninput=e=>{LF.q=e.target.value;LF.page=0;logTable()};
+  if($("#logChips"))$("#logChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;LF.cat=c.dataset.k;LF.page=0;logTable()};
+  if($("#logQ"))$("#logQ").oninput=e=>{LF.q=e.target.value;LF.page=0;logTable()};
   $("#bkgo").onclick=async function(){
     const dl=webDL();
     if(!dl){toast("Download indisponível nesta visualização. Abra a página no claude.ai");return}

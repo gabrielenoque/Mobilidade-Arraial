@@ -36,7 +36,7 @@ service cloud.firestore {
     match /os/{id}         { allow read, write: if active(); }
     match /aut/{id}        { allow read, write: if active(); }
     match /tl/{id}         { allow read, write: if active(); }
-    match /log/{id}        { allow read: if active(); allow create: if active(); allow update, delete: if false; }
+    match /log/{id}        { allow read: if active() && myEmail() == 'secmobilidadeurbana@gmail.com'; allow create: if active(); allow update, delete: if false; }
 
     // Consulta pública do QR: qualquer pessoa lê UM registro pelo código; ninguém lista todos.
     match /verificacao/{code} {
