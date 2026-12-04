@@ -933,6 +933,7 @@ function renderNav(cur){
   let html="",last="";
   const urg=OS.filter(o=>isActive(o)&&o.prioridade==="Urgente").length, act=OS.filter(isActive).length;
   ROUTES.forEach(r=>{
+    if(r.id==="backup"&&!isOwner())return;
     if(r.sec!==last&&r.id!=="dashboard"){html+=`<div class="nav-sec">${r.sec}</div>`;last=r.sec}
     const badge=r.id==="ordens"?`<span class="badge num">${act}</span>`:r.id==="minhas"?`<span class="badge crit num">${urg}</span>`:"";
     html+=`<a href="#${r.id}" class="${r.id===cur?"on":""}" title="${r.n}">${NIC[r.id]?`<span class="nib nib-${r.id}">${I(NIC[r.id],"ic ni ni-"+r.id)}</span>`:I(IC[r.ic])}<span>${r.n}</span>${badge}</a>`;
@@ -1751,7 +1752,7 @@ function refreshData(){
     const h=(location.hash||"#dashboard").slice(1);
     if(h==="pontal"){autTable();if(autSel)autPreview();return}
     if(h==="transito"){tlTable();if(tlSel)tlPreview();return}
-    if(h==="backup"){logTable();backupStats();return}
+    if(h==="backup"){if(isOwner()){logTable();backupStats()}return}
     if(h==="usuarios"&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("form"))return;
     if($("#modal").classList.contains("on")) return;
     const dr=$("#drawer"), openId=dr.classList.contains("on")?dr.dataset.id:null, sy=window.scrollY;
@@ -1771,7 +1772,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v19";window.APPV=APPV;
+const APPV="v20";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -1861,6 +1862,7 @@ function backupStats(){
   el.innerHTML=mini("Ordens de serviço",nf(OS.length),"registradas no banco")+mini("Autorizações",nf(AUT.length+TL.length),AUT.filter(autIsValid).length+" Pontal · "+TL.filter(autIsValid).length+" Trânsito Livre válidas")+(isOwner()?mini("Registros no log",nf(LOG.length),LOG[0]?"último "+ago(new Date(LOG[0].t)):"nenhum ainda"):"")+mini("Usuários",nf(SESS.users.length||1),SESS.offline?"modo local":"com acesso ao sistema");
 }
 VIEWS.backup=function(){
+  if(!isOwner())return `<div class="grid"><section class="card s12"><div class="card-h"><div><h2>Acesso restrito</h2><p>Backup e log de atividades são exclusivos do administrador principal da Secretaria.</p></div></div></section></div>`;
   return `<div class="stat-row" id="bkStats"></div>
   <div class="grid">
    <section class="card s12" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="card-h" style="flex:1 1 320px"><div><h2>Backup manual</h2><p>Baixa um arquivo com todas as OS, autorizações, usuários e o log.</p>
@@ -1876,7 +1878,9 @@ VIEWS.backup.after=function(){
   backupStats(); logTable();
   if($("#logChips"))$("#logChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;LF.cat=c.dataset.k;LF.page=0;logTable()};
   if($("#logQ"))$("#logQ").oninput=e=>{LF.q=e.target.value;LF.page=0;logTable()};
+  if(!$("#bkgo"))return;
   $("#bkgo").onclick=async function(){
+    if(!isOwner()){toast("Download restrito ao administrador principal");return}
     const dl=webDL();
     if(!dl){toast("Download indisponível nesta visualização. Abra a página no claude.ai");return}
     const data={sistema:"Gestão Urbana OS",exportadoEm:new Date().toISOString(),exportadoPor:SESS.me&&SESS.me.email,ordensDeServico:OS.map(osSer),autorizacoes:AUT,transitoLivre:TL,usuarios:SESS.users.map(({salt,hash,...u})=>u),log:LOG};
