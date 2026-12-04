@@ -1884,7 +1884,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v35";window.APPV=APPV;
+const APPV="v36";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2111,7 +2111,7 @@ VIEWS.quadriciclo=function(){
     <div style="display:grid;gap:8px;margin-top:12px"><button class="btn" id="quaImpBtn" type="button">${I(IC.dl)}Importar planilha (.xlsx)</button><input type="file" id="quaFile" accept=".xlsx,.xls,.csv" hidden><div class="t2" id="quaImpMsg" style="font-size:12px"></div></div></section>
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
-  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo (redondo ou retangular) com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
+  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
     <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
       <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="quaQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(QF.q)}" style="width:100%"></label><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section></div>`;
@@ -2130,8 +2130,7 @@ function quaTable(){
     :`<div class="empty">${QUA.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`;
   const pv=$("#quaPrev0"),nx=$("#quaNext0");if(pv){pv.onclick=()=>{QF.page--;quaTable()};nx.onclick=()=>{QF.page++;quaTable()}}
   restoreArmed();quaStats()}
-function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(!a||!$("#quaPrev"))return;$("#quaPrev").innerHTML=`<div class="qsm"><b>Modelo</b><button type="button" data-m="round" class="${QSM()==="round"?"on":""}">Redondo</button><button type="button" data-m="rect" class="${QSM()==="rect"?"on":""}">Retangular</button></div><div style="max-width:${QSM()==="rect"?"520":"420"}px;margin:8px auto">${quaSticker(a)}</div>`;
-  document.querySelectorAll("#quaPrev .qsm button").forEach(b=>b.onclick=()=>{try{localStorage.setItem("qsm",b.dataset.m)}catch(_){}quaPreview()});
+function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(!a||!$("#quaPrev"))return;$("#quaPrev").innerHTML=`<div style="max-width:${QSM()==="rect"?"520":"420"}px;margin:8px auto">${quaSticker(a)}</div>`;
   $("#quaMode").innerHTML=quaSel?`Visualizando <b>${esc(a.proc)}</b> · <a href="#quadriciclo" id="quaNew" style="color:var(--accent-strong);font-weight:700">novo processo</a>`:(quaEdit?`Editando <b>${esc(quaEdit)}</b>`:"Prévia ao vivo do documento")}
 function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
@@ -2144,7 +2143,7 @@ function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;quaDownl
 
 let quaPrintList=null;
 const QS_GAP=5;
-const QSM=()=>{try{return localStorage.getItem("qsm")==="rect"?"rect":"round"}catch(_){return "round"}};
+const QSM=()=>"round";
 const QSD=m=>m==="rect"?[90,60]:[80,80];
 function quaSticker(a,mode){
   mode=mode||QSM();
