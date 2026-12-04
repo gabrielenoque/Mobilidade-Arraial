@@ -1301,7 +1301,7 @@ function bindVerify(v){const f=v.querySelector(".vf");if(!f)return;f.onsubmit=e=
   if(list.length===1){show(list[0]);return}
   out.innerHTML=`<div class="t2" style="margin-bottom:8px">${list.length} autorizações encontradas para <b>${esc(q)}</b>. Toque em uma para conferir:</div><div style="display:grid;gap:8px">`+list.slice(0,20).map(([a,tipo],k)=>{const st=autStatus(a),ok=st==="Ativa"||st==="Agendada";return `<button type="button" class="btn vf-pick" data-k="${k}" style="justify-content:flex-start;gap:12px;text-align:left;flex-wrap:wrap"><span class="pill ${ok?"p-ok":"p-crit"}">${ok?st.toUpperCase():st.toUpperCase()}</span><span><b>${esc(a.nome||a.evento||"—")}</b> · <span class="plate">${esc(a.placa)}</span></span><span class="t2">${esc(tipo)} ${esc(a.num)} · até ${dBRs(a.ate)}</span></button>`}).join("")+`</div>`+(list.length>20?`<div class="t2" style="margin-top:6px">Mostrando as 20 primeiras. Refine a busca.</div>`:"");
   out.querySelectorAll(".vf-pick").forEach(btn=>btn.onclick=()=>show(list[+btn.dataset.k]))}}
-function autPreview(){const a=autSel?AUT.find(x=>x.num===autSel):autDraft();if(!a)return;$("#autPrev").innerHTML=autDoc(a);fitBig($("#autPrev"));
+function autPreview(){const a=autSel?AUT.find(x=>x.num===autSel):autDraft();if(!a)return;$("#autPrev").innerHTML=autDoc(a);fitBig($("#autPrev"));fitPass($("#autPrev"));
   $("#autMode").innerHTML=autSel?`Visualizando <b>${esc(a.num)}</b> · <a href="#pontal" id="autNew" style="color:var(--accent-strong);font-weight:700">nova autorização</a>`:(autEdit?`Editando <b>${esc(autEdit)}</b>`:"Prévia ao vivo do documento");}
 const autIsValid=a=>{const st=autStatus(a);return st==="Ativa"||st==="Agendada"};
 function autRowsHTML(list,valid){
@@ -1424,8 +1424,15 @@ function bigStyle(t){const n=String(t).length;return n<=9?"":n<=16?"font-size:5c
 function fitBig(root){(root||document).querySelectorAll(".px-beach").forEach(el=>{const px=el.closest(".px");if(!px)return;if(el.dataset.bs===undefined)el.dataset.bs=el.style.cssText;else el.style.cssText=el.dataset.bs;const W=px.clientWidth;if(!W)return;
   let fs=parseFloat(getComputedStyle(el).fontSize), lh=()=>parseFloat(getComputedStyle(el).lineHeight)||fs;
   for(let i=0;i<40;i++){const tooWide=el.scrollWidth>el.clientWidth+1, tooTall=el.scrollHeight>lh()*2.15;if(!tooWide&&!tooTall)break;fs*=.94;el.style.setProperty("font-size",(fs/W*100).toFixed(3)+"cqw","important")}})}
-if(window.ResizeObserver){let fitT;const ro=new ResizeObserver(()=>{clearTimeout(fitT);fitT=setTimeout(()=>{fitBig(document.getElementById("autPrev"));fitBig(document.getElementById("tlPrev"))},60)});setTimeout(()=>["autPrev","tlPrev"].forEach(id=>{const n=document.getElementById(id);if(n)ro.observe(n)}),0)}
-try{document.fonts.ready.then(()=>fitBig())}catch(e){}
+if(window.ResizeObserver){let fitT;const ro=new ResizeObserver(()=>{clearTimeout(fitT);fitT=setTimeout(()=>{fitBig(document.getElementById("autPrev"));fitBig(document.getElementById("tlPrev"));fitPass(document.getElementById("autPrev"));fitPass(document.getElementById("tlPrev"))},60)});setTimeout(()=>["autPrev","tlPrev"].forEach(id=>{const n=document.getElementById(id);if(n)ro.observe(n)}),0)}
+/* rede de segurança: se algum texto de baixo passar do começo da faixa do rodapé (fontes diferentes em cada aparelho), reduz até caber */
+function fitPass(root){(root||document).querySelectorAll(".px").forEach(px=>{
+  const f=px.querySelector(".px-f"),W=px.clientWidth;if(!f||!W)return;
+  const els=[".px-legal",".px-cond",".px-veh",".px-sig small",".px-sig b"].map(q=>[...px.querySelectorAll(q)]).flat();
+  els.forEach(el=>{if(el.dataset.fs===undefined)el.dataset.fs=el.style.cssText;else el.style.cssText=el.dataset.fs});
+  const over=()=>{const lim=f.getBoundingClientRect().top-W*0.006;return els.some(el=>el.getBoundingClientRect().bottom>lim)};
+  for(let i=0;i<30&&over();i++)els.forEach(el=>{const fs=parseFloat(getComputedStyle(el).fontSize)*.95;el.style.setProperty("font-size",(fs/W*100).toFixed(3)+"cqw","important");el.style.setProperty("line-height","1.25","important")})})}
+try{document.fonts.ready.then(()=>{fitBig();fitPass()})}catch(e){}
 /* ===== Segurança do documento: selo digital (HMAC-SHA256), MRZ, microtexto e guilhoché ===== */
 const SEC={chave:""};
 function sha256(bytes){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -1545,7 +1552,7 @@ const autPDF=a=>passPDF(a,"pontal"), tlPDF=a=>passPDF(a,"tl");
 /* impressão pelo navegador (Ctrl+P): só o documento, ocupando a folha A4 deitada inteira */
 window.addEventListener("beforeprint",()=>{const src=document.querySelector(location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
   let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
-  pa.innerHTML="";const W=Math.max(720,Math.round(src.getBoundingClientRect().width)||900);
+  pa.innerHTML="";fitPass(src.parentNode);const W=Math.max(720,Math.round(src.getBoundingClientRect().width)||900);
   pa.style.setProperty("--w",W+"px");pa.style.setProperty("--z",(1062/W).toFixed(4));pa.appendChild(src.cloneNode(true));document.body.classList.add("has-print")});
 window.addEventListener("afterprint",()=>{document.body.classList.remove("has-print");const pa=document.getElementById("printArea");if(pa)pa.innerHTML=""});
 let _hti=null;
@@ -1585,7 +1592,7 @@ async function passPDFExact(a,kind){
 }
 function tlDraft(){const f=id=>$(id)?$(id).value:"";
   return {num:tlEdit||String(tlNext).padStart(3,"0")+"/"+yy,nome:f("#tNome").trim(),placa:normPlaca(f("#tPlaca")),veic:f("#tVeic").trim(),fin:f("#tFin").trim(),evento:f("#tEvento").trim(),de:f("#tDe"),ate:f("#tAte"),code:tlDraft.code||(tlDraft.code=autCode("TL")),draft:true}}
-function tlPreview(){const a=tlSel?TL.find(x=>x.num===tlSel):tlDraft();if(!a)return;$("#tlPrev").innerHTML=tlDoc(a);fitBig($("#tlPrev"));
+function tlPreview(){const a=tlSel?TL.find(x=>x.num===tlSel):tlDraft();if(!a)return;$("#tlPrev").innerHTML=tlDoc(a);fitBig($("#tlPrev"));fitPass($("#tlPrev"));
   $("#tlMode").innerHTML=tlSel?`Visualizando <b>${esc(a.num)}</b> · <a href="#transito" id="tlNew" style="color:var(--accent-strong);font-weight:700">nova autorização</a>`:"Prévia ao vivo do documento"}
 function tlRowsHTML(list,valid){
   if(!list.length) return `<div class="empty">${valid?"Nenhuma autorização de Trânsito Livre válida no momento.":"Nenhuma autorização vencida ou revogada."}</div>`;
@@ -1817,7 +1824,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v23";window.APPV=APPV;
+const APPV="v24";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
