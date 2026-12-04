@@ -382,6 +382,28 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 .px .px-ql{font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--pa2);font-size:.85cqw;white-space:nowrap}
 /* banded header + footer (Pontal azul, Trânsito Livre vermelho) */
 .px{--pbody:radial-gradient(60% 80% at 100% 100%,rgba(31,85,214,.20),transparent 62%),radial-gradient(55% 70% at 0% 35%,rgba(14,159,168,.14),transparent 60%),linear-gradient(160deg,#EDF3FD,#DFE9FA);--pbg:#fff;--pbd:#C9D8F2}
+
+.qs{container-type:inline-size;width:100%;aspect-ratio:3/2;position:relative;overflow:hidden;border-radius:5cqw;background:#fff;border:.9cqw solid #0E7C66;color:#0B2A55;display:flex;flex-direction:column;font-family:var(--f-body);-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:0 8px 28px -14px rgba(0,0,0,.45)}
+.qs-h{display:flex;align-items:center;gap:2.4cqw;padding:2cqw 3.4cqw;background:linear-gradient(100deg,#0B2A55,#0B6554 60%,#0E7C66);color:#fff}
+.qs-h img{width:10cqw;height:10cqw;border-radius:50%;background:#fff;flex:none;object-fit:cover}
+.qs-h b{display:block;font-family:"Russo One",var(--f-display);font-weight:400;font-size:6.4cqw;letter-spacing:.04em;line-height:1}
+.qs-h small{display:block;font-size:2.5cqw;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin-top:.8cqw}
+.qs-b{flex:1;display:flex;gap:3.4cqw;padding:3cqw 3.4cqw 2cqw;min-height:0;background:linear-gradient(160deg,#F4FAF8,#E2F1EC)}
+.qs-q{flex:none;width:36cqw;display:flex;flex-direction:column;align-items:center;gap:1cqw}
+.qs-q .qr{width:100%;aspect-ratio:1;border:.7cqw solid #0E7C66;border-radius:2cqw;padding:1.2cqw;background:#fff}
+.qs-q .qr svg{width:100%;height:100%;display:block}
+.qs-q code{font-family:var(--f-mono);font-size:3.1cqw;letter-spacing:.16em;font-weight:700;color:#0B2A55}
+.qs-i{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.6cqw}
+.qs-i small{font-family:var(--f-mono);font-size:2.3cqw;letter-spacing:.14em;text-transform:uppercase;color:#0B6554}
+.qs-p{font-family:"Russo One",var(--f-display);font-weight:400;font-size:8cqw;line-height:1;color:#0B2A55;margin-bottom:1.4cqw}
+.qs-n{font-size:4.6cqw;font-weight:800;line-height:1.12;text-transform:uppercase;color:#0B2A55;margin-bottom:1.6cqw;overflow-wrap:anywhere}
+.qs-s{align-self:flex-start;color:#fff;font-size:2.8cqw;font-weight:800;letter-spacing:.1em;padding:.9cqw 2.6cqw;border-radius:99px}
+.qs-f{background:#0B2A55;color:#cfe3ff;text-align:center;font-size:2.1cqw;letter-spacing:.1em;text-transform:uppercase;padding:1.4cqw 2cqw}
+@media print{
+  body.has-print #printArea.sheet{display:grid!important;grid-template-columns:repeat(3,90mm);grid-auto-rows:60mm;gap:4mm;justify-content:center;align-content:start;align-items:start;width:auto;height:auto;max-height:none;overflow:visible;padding:8mm 0 0;margin:0}
+  #printArea.sheet .qs{width:90mm;height:60mm;aspect-ratio:auto;box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+  #printArea.sheet .qs,#printArea.sheet .qs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .px.pxqu{--pa:#0E7C66;--pa2:#0B6554;--pa3:#1F55D6;--pbg:#fff;--pbd:#CFE6DF;--pside:rgba(14,124,102,.4);--pband:linear-gradient(100deg,#0B2A55,#0B6554 55%,#0E7C66);--pfoot:linear-gradient(90deg,#0B2A55,#0B6554);--pstripe:#0E7C66;--pidl:#0B6554;--pidb:#0B2A55;--pbody:linear-gradient(160deg,#EDF7F4,#DDEFE9)}
 .px-docs{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:.8cqw 1.4cqw;font-size:1.25cqw;font-weight:700;color:#0B2A55}
 .px-docs div{display:flex;align-items:center;gap:.8cqw;background:#fff;border:1px solid #CFE6DF;border-radius:.9cqw;padding:.9cqw 1.1cqw}
@@ -620,6 +642,12 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
 .nib-configuracoes{--n1:#C084FC;--n2:#7C3AED}
 .nib-usuarios{--n1:#FB923C;--n2:#EA580C}
 .nib-backup{--n1:#38BDF8;--n2:#0284C7}
+.nib-quadriciclo{--n1:#FF6B6B;--n2:#C81E1E}
+.nib .ic.ni.ni-quadriciclo,.nav a.on .nib .ic.ni.ni-quadriciclo,.nav a:hover .nib .ic.ni.ni-quadriciclo{width:24px;height:24px;stroke-width:1.7}
+.ni-quadriciclo .n-wh{transform-box:view-box}
+.nav a.on .ni-quadriciclo .n-wh,.nav a:hover .ni-quadriciclo .n-wh{animation:nSpin .9s linear infinite}
+.nav a.on .ni-quadriciclo .n-qbody,.nav a:hover .ni-quadriciclo .n-qbody{animation:qBob .45s ease-in-out infinite alternate}
+@keyframes qBob{from{transform:translateY(0)}to{transform:translateY(-.7px)}}
 .nib-transito .ni .n-l{opacity:.4}
 .nib .ic.ni.ni-transito,.nav a.on .nib .ic.ni.ni-transito,.nav a:hover .nib .ic.ni.ni-transito{width:22px;height:22px;stroke-width:1.9}
 .nib-transito{width:34px;height:34px;border-radius:10px}
@@ -773,6 +801,7 @@ const NIC={
   pontal:'<path d="M9.6 21.5 10.6 10h2.8l1 11.5"/><path d="M7.5 21.5h9M10.6 10V7.2h2.8V10M10.2 7.2 12 5.3l1.8 1.9M10.3 14.5h3.4"/><g class="n-beam bl"><path d="M10.4 8.6 3 6.4v4.4z" fill="#FFE27A" stroke="none" opacity=".9"/></g><g class="n-beam br"><path d="M13.6 8.6 21 6.4v4.4z" fill="#FFE27A" stroke="none" opacity=".9"/></g>',
   configuracoes:'<g class="n-gear"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l2 2M16.6 16.6l2 2M5.4 18.6l2-2M16.6 7.4l2-2"/></g>',
   usuarios:'<circle cx="16.5" cy="7.5" r="2.8" opacity=".6"/><path d="M14.5 13.2a5 5 0 0 1 7 4.6" opacity=".6"/><g class="n-bob"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0"/></g>',
+  quadriciclo:'<g class="n-qbody"><path d="M3.2 12.4 5.6 10.4h6.8l2.4-2.2h3.6l2.2 3v1.2"/><path d="M6.4 8.9h5.2" stroke-width="2.4"/><path d="M14.6 8.2l.6-3M13.6 5.1h2.8"/><path d="M17 7.2h3.4M3.6 9.4h3"/></g><g class="n-wh" style="transform-origin:6.4px 17.6px"><circle cx="6.4" cy="17.6" r="3.4"/><circle cx="6.4" cy="17.6" r=".9" fill="currentColor" stroke="none"/><path d="M6.4 14.9v1.2M6.4 19.1v1.2M3.7 17.6h1.2M7.9 17.6h1.2"/></g><g class="n-wh" style="transform-origin:17.6px 17.6px"><circle cx="17.6" cy="17.6" r="3.4"/><circle cx="17.6" cy="17.6" r=".9" fill="currentColor" stroke="none"/><path d="M17.6 14.9v1.2M17.6 19.1v1.2M14.9 17.6h1.2M18.8 17.6h1.2"/></g>',
   backup:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18.5"/><g class="n-up"><path d="M12 21v-8M9 15.5l3-3 3 3"/></g>'
 };
 
@@ -1560,11 +1589,15 @@ function passPDF(a,kind){
 }
 const autPDF=a=>passPDF(a,"pontal"), tlPDF=a=>passPDF(a,"tl");
 /* impressão pelo navegador (Ctrl+P): só o documento, ocupando a folha A4 deitada inteira */
-window.addEventListener("beforeprint",()=>{const src=document.querySelector(location.hash==="#quadriciclo"?"#quaPrev .px":location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
+window.addEventListener("beforeprint",()=>{
+  if(location.hash==="#quadriciclo"){const L=quaPrintList||(quaSel&&QUA.find(x=>x.proc===quaSel)?[QUA.find(x=>x.proc===quaSel),QUA.find(x=>x.proc===quaSel)]:null);
+    if(L){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
+      pa.className="sheet";pa.innerHTML=L.map(quaSticker).join("");document.body.classList.add("has-print");return}}
+  const src=document.querySelector(location.hash==="#quadriciclo"?"#quaPrev .px":location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
   let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
   pa.innerHTML="";fitPass(src.parentNode);const W=Math.max(720,Math.round(src.getBoundingClientRect().width)||900);
   pa.style.setProperty("--w",W+"px");pa.style.setProperty("--z",(1062/W).toFixed(4));pa.appendChild(src.cloneNode(true));document.body.classList.add("has-print")});
-window.addEventListener("afterprint",()=>{document.body.classList.remove("has-print");const pa=document.getElementById("printArea");if(pa)pa.innerHTML=""});
+window.addEventListener("afterprint",()=>{quaPrintList=null;document.body.classList.remove("has-print");const pa=document.getElementById("printArea");if(pa){pa.innerHTML="";pa.className=""}});
 let _hti=null;
 function loadHTI(){if(window.htmlToImage)return Promise.resolve(window.htmlToImage);if(_hti)return _hti;
   _hti=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";sc.onload=()=>window.htmlToImage?ok(window.htmlToImage):no(new Error("hti"));sc.onerror=()=>{_hti=null;no(new Error("hti"))};document.head.appendChild(sc)});return _hti}
@@ -1836,7 +1869,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v26";window.APPV=APPV;
+const APPV="v28";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2061,11 +2094,11 @@ VIEWS.quadriciclo=function(){
       <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Cadastrar processo</button>
     </form>
     <div style="display:grid;gap:8px;margin-top:12px"><button class="btn" id="quaImpBtn" type="button">${I(IC.dl)}Importar planilha (.xlsx)</button><input type="file" id="quaFile" accept=".xlsx,.xls,.csv" hidden><div class="t2" id="quaImpMsg" style="font-size:12px"></div></div></section>
-  <section class="card s8"><div class="card-h"><div><h2>Identificação do processo</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
+  <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
-  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Cada processo tem seu QR de identificação. Clique em uma linha para ver o documento</p></div></div>
+  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Etiqueta pequena (9 × 6 cm) com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
     <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
-      <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="quaQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(QF.q)}" style="width:100%"></label></div>
+      <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="quaQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(QF.q)}" style="width:100%"></label><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section></div>`;
 };
 function quaStats(){const el=$("#quaStats");if(!el)return;const c=k=>QUA.filter(a=>a.obs===k).length;
@@ -2082,7 +2115,7 @@ function quaTable(){
     :`<div class="empty">${QUA.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`;
   const pv=$("#quaPrev0"),nx=$("#quaNext0");if(pv){pv.onclick=()=>{QF.page--;quaTable()};nx.onclick=()=>{QF.page++;quaTable()}}
   restoreArmed();quaStats()}
-function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(!a||!$("#quaPrev"))return;$("#quaPrev").innerHTML=passDoc(a,"qua");fitBig($("#quaPrev"));fitPass($("#quaPrev"));
+function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(!a||!$("#quaPrev"))return;$("#quaPrev").innerHTML=`<div style="max-width:560px;margin:0 auto">${quaSticker(a)}</div>`;
   $("#quaMode").innerHTML=quaSel?`Visualizando <b>${esc(a.proc)}</b> · <a href="#quadriciclo" id="quaNew" style="color:var(--accent-strong);font-weight:700">novo processo</a>`:(quaEdit?`Editando <b>${esc(quaEdit)}</b>`:"Prévia ao vivo do documento")}
 function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
@@ -2091,12 +2124,35 @@ function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;qua
   const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
   if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
   quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
-async function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;
+function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;quaDownload([a,a],"Etiqueta Quadriciclo "+a.proc,btn)}
+
+let quaPrintList=null;
+function quaSticker(a){
+  const e=esc,st=String(a.obs||""),col=st==="Completo"?"#16A34A":st==="Cancelado"?"#C8102E":"#D97706";
+  return `<div class="qs"><div class="qs-h"><img src="${PMLOGO_F}" alt=""><div><b>QUADRICICLO</b><small>Identificação de processo</small></div></div>
+  <div class="qs-b"><div class="qs-q"><div class="qr">${qrSVG(autURL(a))}</div><code>${e(a.code||"")}</code></div>
+  <div class="qs-i"><small>Processo</small><b class="qs-p">${e(a.proc||"—")}</b><small>Requerente</small><div class="qs-n">${e(a.nome||"Nome do requerente")}</div><span class="qs-s" style="background:${col}">${e(st.toUpperCase()||"—")}</span></div></div>
+  <div class="qs-f">Prefeitura de Arraial do Cabo · Secretaria de Mobilidade Urbana</div></div>`}
+async function quaSheetPDF(list){
+  const hti=await loadHTI();await passFontsReady();
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:"mm",format:"a4",orientation:"landscape"});
+  const host=document.createElement("div");host.setAttribute("aria-hidden","true");host.style.cssText="position:fixed;left:-20000px;top:0;width:720px;pointer-events:none";document.body.appendChild(host);
+  try{for(let i=0;i<list.length;i++){
+      if(i&&i%9===0)d.addPage();
+      host.innerHTML=quaSticker(list[i]);const node=host.firstElementChild;node.style.width="720px";node.style.height="480px";
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const cv=await hti.toCanvas(node,{pixelRatio:1.6,cacheBust:false,fontEmbedCSS:PASSFONTS});
+      const k=i%9,col=k%3,row=Math.floor(k/3);
+      d.addImage(cv.toDataURL("image/jpeg",.93),"JPEG",9.5+col*94,11+row*64,90,60);
+      if(list.length>3)toast("Gerando etiquetas… "+(i+1)+" de "+list.length)}
+  }finally{host.remove()}
+  return d.output("blob")}
+async function quaDownload(list,nome,btn){
   if(!window.jspdf||!window.qrcode){toast("Gerador de PDF ainda carregando. Tente de novo em instantes");return}
   const dl=webDL();if(!dl){toast("Download de PDF indisponível nesta visualização. Abra a página no claude.ai");return}
   btn&&(btn.disabled=true);
-  try{const r=await dl.save({filename:"Quadriciclo "+a.proc+".pdf",data:await passPDFExact(a,"qua")});toast(r.status==="saved"?"PDF do processo "+a.proc+" salvo":"PDF enviado");logAct("Quadriciclo","Baixou PDF do processo",a.proc,a.nome,null,{snapshot:snapQua(a)})}
-  catch(e){const c=e&&e.code;if(c!=="declined")toast("Não foi possível salvar o PDF ("+(c||"erro")+")")}
+  try{const r=await dl.save({filename:nome+".pdf",data:await quaSheetPDF(list)});toast(r.status==="saved"?"PDF salvo":"PDF enviado");logAct("Quadriciclo","Baixou PDF de etiquetas",nome,list.length+" etiqueta(s)",null,{snapshot:list.length===2&&list[0]===list[1]?snapQua(list[0]):{"Etiquetas":list.length}})}
+  catch(e){const c=e&&e.code;if(c!=="declined")toast("Não foi possível gerar o PDF ("+(c||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
 const normDoc=v=>{const t=String(v==null?"":v).trim();if(!t||t==="-")return "—";return /^ok$/i.test(t)?"Ok":t};
 function quaImport(file){
@@ -2133,14 +2189,16 @@ VIEWS.quadriciclo.after=function(v){
     logAct("Quadriciclo","Cadastrou processo",a.proc,a.nome+" · "+a.obs,null,{snapshot:snapQua(a)});
     quaSel=a.proc;quaFormReset();quaTable();quaPreview();toast("Processo "+a.proc+" cadastrado")});
   $("#quaPdfBtn").onclick=function(){const p=quaSel;if(!p){toast("Selecione ou cadastre um processo primeiro");return}saveQuaPDF(p,this)};
-  $("#quaPrintBtn").onclick=()=>{if(!quaSel){toast("Selecione ou cadastre um processo primeiro");return}quaPreview();setTimeout(()=>window.print(),250)};
+  $("#quaPrintBtn").onclick=()=>{const a=QUA.find(x=>x.proc===quaSel);if(!a){toast("Selecione ou cadastre um processo primeiro");return}quaPrintList=[a,a];quaPreview();setTimeout(()=>window.print(),250)};
+  $("#quaPrintAll").onclick=()=>{if(!QF.cur.length){toast("Nenhum processo na lista");return}if(QF.cur.length>150&&!confirm("Imprimir "+QF.cur.length+" etiquetas? Use os filtros para imprimir menos."))return;quaPrintList=[...QF.cur];setTimeout(()=>window.print(),150)};
+  $("#quaPdfAll").onclick=function(){if(!QF.cur.length){toast("Nenhum processo na lista");return}quaDownload([...QF.cur],"Etiquetas Quadriciclo ("+QF.cur.length+")",this)};
   $("#quaChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;QF.st=c.dataset.k;QF.page=0;quaTable()};
   $("#quaQ").oninput=e=>{QF.q=e.target.value;QF.page=0;quaTable()};
   $("#quaImpBtn").onclick=()=>$("#quaFile").click();
   $("#quaFile").onchange=e=>{const fl=e.target.files[0];if(fl)quaImport(fl);e.target.value=""};
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
     if(e.target.id==="quaNew"){e.preventDefault();quaSel=null;quaFormReset();quaPreview();return}
-    const pr=e.target.closest("[data-quaprint]");if(pr){e.stopPropagation();quaSel=pr.dataset.quaprint;quaPreview();setTimeout(()=>window.print(),250);return}
+    const pr=e.target.closest("[data-quaprint]");if(pr){e.stopPropagation();quaSel=pr.dataset.quaprint;const a=QUA.find(x=>x.proc===quaSel);quaPrintList=[a,a];quaPreview();setTimeout(()=>window.print(),250);return}
     const ed=e.target.closest("[data-quaedit]");if(ed){e.stopPropagation();quaEditOn(ed.dataset.quaedit);return}
     const pb=e.target.closest("[data-quapdf]");if(pb){e.stopPropagation();saveQuaPDF(pb.dataset.quapdf,pb);return}
     const dl=e.target.closest("[data-quadel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=QUA.findIndex(x=>x.proc===dl.dataset.quadel);if(i<0)return;const a=QUA[i];QUA.splice(i,1);fbPush(a,true);dbDel("qua",quaKey(a.proc));logAct("Quadriciclo","Excluiu processo",a.proc,a.nome,null,{snapshot:snapQua(a)});if(quaSel===a.proc){quaSel=null}quaTable();quaPreview();toast("Processo "+a.proc+" excluído");return}
