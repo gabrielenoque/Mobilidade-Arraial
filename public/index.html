@@ -1902,7 +1902,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v55";window.APPV=APPV;
+const APPV="v56";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2343,7 +2343,7 @@ function bugSticker(a,mode){
       <div class="qx-i"><small>BUGGY · PROCESSO</small><strong>${e(a.proc||"—")}</strong><span class="qx-n">${nome}</span><em style="background:${col}">${stat}</em><code>${e(a.code||"")}</code></div></div>
     <div class="qx-f">${e(mt)}</div></div>`;
   return `<div class="qs-r bg"><svg viewBox="0 0 200 200" aria-hidden="true"><defs>
-    <path id="qa${id}" d="M 100 100 m -85,0 a 85,85 0 1,1 170,0"/><path id="qb${id}" d="M 100 100 m -92,0 a 92,92 0 1,0 184,0"/>
+    <path id="qa${id}" d="M 100 100 m -85,0 a 85,85 0 1,1 170,0"/><path id="qm${id}" d="M 100 100 m -94.6,0 a 94.6,94.6 0 1,1 189.2,0 a 94.6,94.6 0 1,1 -189.2,0"/><path id="qb${id}" d="M 100 100 m -92,0 a 92,92 0 1,0 184,0"/>
     <clipPath id="qk${id}"><circle cx="100" cy="100" r="78"/></clipPath>
     <radialGradient id="qn${id}" cx=".4" cy=".35" r=".9"><stop offset="0" stop-color="#143566"/><stop offset=".6" stop-color="#0A2247"/><stop offset="1" stop-color="#061633"/></radialGradient>
     <radialGradient id="qd${id}"><stop offset=".8" stop-color="#FAF8F2"/><stop offset="1" stop-color="#ECE8DC"/></radialGradient></defs>
@@ -2354,9 +2354,9 @@ function bugSticker(a,mode){
     <circle cx="100" cy="100" r="78" fill="url(#qd${id})"/>
     <path d="M31.65 57.29A80.6 80.6 0 0 1 168.35 57.29" fill="none" stroke="#274C9A" stroke-width="1.9"/><path d="M171.17 62.16A80.6 80.6 0 0 1 102.81 180.55" fill="none" stroke="#A3182F" stroke-width="1.9"/><path d="M97.19 180.55A80.6 80.6 0 0 1 28.83 62.16" fill="none" stroke="#CDB98A" stroke-width="1.9"/>
     <g clip-path="url(#qk${id})"><image href="${PMLOGO}" x="22" y="22" width="156" height="156" opacity=".1"/></g>
-    <text fill="#E4CC92" font-size="8.6" font-weight="700" letter-spacing="2.4" text-anchor="middle" style="font-family:Georgia,'Times New Roman',serif"><textPath href="#qa${id}" startOffset="50%">PREFEITURA DE ARRAIAL DO CABO</textPath></text>
-    <text fill="#E4CC92" font-size="6.8" font-weight="700" letter-spacing="2" text-anchor="middle" style="font-family:Georgia,'Times New Roman',serif"><textPath href="#qb${id}" startOffset="50%">SECRETARIA DE MOBILIDADE URBANA</textPath></text>
-    <text x="189.5" y="100.0" fill="#D9BF84" font-size="7" text-anchor="middle" dominant-baseline="central">★</text><text x="10.5" y="100.00000000000001" fill="#D9BF84" font-size="7" text-anchor="middle" dominant-baseline="central">★</text></svg>
+    <text fill="#fff" font-size="9.4" font-weight="700" letter-spacing="1.7" text-anchor="middle" style="font-family:var(--f-display)"><textPath href="#qa${id}" startOffset="50%">PREFEITURA DE ARRAIAL DO CABO</textPath></text>
+    <text fill="#fff" font-size="7.2" font-weight="700" letter-spacing="1.4" text-anchor="middle" style="font-family:var(--f-display)"><textPath href="#qb${id}" startOffset="50%">SECRETARIA DE MOBILIDADE URBANA</textPath></text>
+    <text x="189.5" y="100.0" fill="#D9BF84" font-size="7" text-anchor="middle" dominant-baseline="central">★</text><text x="10.5" y="100.00000000000001" fill="#D9BF84" font-size="7" text-anchor="middle" dominant-baseline="central">★</text><text font-size="2.3" fill="#D9BF84" opacity=".85" style="font-family:var(--f-mono)"><textPath href="#qm${id}" textLength="592" lengthAdjust="spacing">${e(mt)}</textPath></text></svg>
   <div class="qr-c"><b class="qr-t">BUGGY</b><div class="qr-q">${qrSVG(autURL(a))}</div><i class="qr-tri"><u></u><u></u><u></u></i>
     <div class="qr-p">${e(a.proc||"—")}</div><div class="qr-n">${nome}</div><span class="qs-s" style="background:${col}">${stat}</span></div></div>`}
 async function bugSheetPDF(list){
