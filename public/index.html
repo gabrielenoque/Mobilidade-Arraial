@@ -973,7 +973,7 @@ const ROUTES=[
  {id:"relatorios",n:"Relatórios",ic:"rel",sec:"Análise"},
  {id:"transito",n:"Trânsito Livre",ic:"car",sec:"Controle de acesso"},
  {id:"pontal",n:"Acesso ao Pontal",ic:"wave",sec:"Controle de acesso"},
- {id:"quadriciclo",n:"Autorização de Quadriciclo",ic:"car",sec:"Controle de acesso"},
+ {id:"quadriciclo",n:"Licença de Quadriciclo",ic:"car",sec:"Controle de acesso"},
  {id:"configuracoes",n:"Configurações",ic:"cfg",sec:"Administração"},
  {id:"usuarios",n:"Usuários",ic:"users",sec:"Administração"},
  {id:"backup",n:"Backup",ic:"db",sec:"Administração"}
@@ -1884,7 +1884,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v39";window.APPV=APPV;
+const APPV="v40";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2153,7 +2153,7 @@ function quaSticker(a,mode){
   mode=mode||QSM();
   const e=esc,st=a.revogada?"Revogada":String(a.obs||""),col=st==="Completo"?"#16A34A":st==="Cancelado"||st==="Revogada"?"#C8102E":"#E8890C",id=String(a.code||"x").replace(/[^A-Za-z0-9]/g,"");
   const ano=(String(a.proc||"").match(/(\d{4})\s*$/)||[])[1]||"",mt=microTxt(a,5).replace(/✦/g,"•");
-  const stat=e(st.toUpperCase()||"—")+(ano?" · "+ano:""),nome=e(a.nome||"Nome do requerente");
+  const stat=e((st==="Completo"?"Autorizado":st).toUpperCase()||"—")+(ano?" · "+ano:""),nome=e(a.nome||"Nome do requerente");
   if(mode==="rect")return `<div class="qs-x"><img class="qx-wm" src="${PMLOGO}" alt="">
     <div class="qx-h"><img src="${PMLOGO_F}" alt=""><div><b>PREFEITURA DE ARRAIAL DO CABO</b><span>SECRETARIA DE MOBILIDADE URBANA</span></div></div><i class="qx-st"></i>
     <div class="qx-b"><div class="qx-q">${qrSVG(autURL(a))}</div>
