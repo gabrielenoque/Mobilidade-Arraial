@@ -1415,8 +1415,8 @@ function autRowsHTML(list,valid){
 }
 function autTable(){
   if(!$("#autValid")) return;
-  const v=AUT.filter(autIsValid), n=AUT.filter(a=>!autIsValid(a));
-  $("#autValid").innerHTML=autRowsHTML(v,true); $("#autInvalid").innerHTML=autRowsHTML(n,false);restoreArmed();
+  const v=sortList(AUT.filter(autIsValid),"aut"), n=sortList(AUT.filter(a=>!autIsValid(a)),"aut");
+  $("#autValid").innerHTML=sortBar("aut")+autRowsHTML(v,true); $("#autInvalid").innerHTML=autRowsHTML(n,false);restoreArmed();
   $("#autVc").textContent=v.length+(v.length===1?" válida":" válidas"); $("#autIc").textContent=n.length+(n.length===1?" não válida":" não válidas");
   const soon=v.filter(a=>autStatus(a)==="Ativa"&&(new Date(a.ate+"T23:59:59")-new Date())/DAY<=7).length;
   $("#autStats").innerHTML=mini("Autorizações válidas",v.length,"podem acessar o Pontal hoje")+mini("Vencem em 7 dias",soon,"avise o titular para renovar")+mini("Não válidas",n.length,"vencidas ou revogadas")+mini("Emitidas",AUT.length,"desde a implantação");
@@ -1717,8 +1717,8 @@ function tlRowsHTML(list,valid){
 }
 function tlTable(){
   if(!$("#tlValid")) return;
-  const v=TL.filter(autIsValid), n=TL.filter(a=>!autIsValid(a));
-  $("#tlValid").innerHTML=tlRowsHTML(v,true); $("#tlInvalid").innerHTML=tlRowsHTML(n,false);restoreArmed();
+  const v=sortList(TL.filter(autIsValid),"tl"), n=sortList(TL.filter(a=>!autIsValid(a)),"tl");
+  $("#tlValid").innerHTML=sortBar("tl")+tlRowsHTML(v,true); $("#tlInvalid").innerHTML=tlRowsHTML(n,false);restoreArmed();
   $("#tlVc").textContent=v.length+(v.length===1?" válida":" válidas"); $("#tlIc").textContent=n.length+(n.length===1?" não válida":" não válidas");
   const soon=v.filter(a=>autStatus(a)==="Ativa"&&(new Date(a.ate+"T23:59:59")-new Date())/DAY<=7).length;
   $("#tlStats").innerHTML=mini("Trânsito Livre válidas",v.length,"podem circular hoje")+mini("Vencem em 7 dias",soon,"avise o órgão para renovar")+mini("Não válidas",n.length,"vencidas ou revogadas")+mini("Emitidas",TL.length,"desde a implantação");
@@ -1945,7 +1945,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v76";window.APPV=APPV;
+const APPV="v77";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2163,6 +2163,17 @@ paintTheme();
 window.addEventListener("hashchange",()=>route());
 
 const fmtCnpj=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,14);let o=d.slice(0,2);if(d.length>2)o+="."+d.slice(2,5);if(d.length>5)o+="."+d.slice(5,8);if(d.length>8)o+="/"+d.slice(8,12);if(d.length>12)o+="-"+d.slice(12);return o};
+/* ===== Ordenação das listas (padrão: número crescente) ===== */
+const SORTOPT={num:"Número crescente",numd:"Número decrescente",rec:"Mais recente",val:"Validade (vence primeiro)",nome:"Responsável (A–Z)",placa:"Placa (A–Z)"};
+const SORTSETS={aut:["num","numd","rec","val","nome","placa"],tl:["num","numd","rec","val","nome","placa"],qua:["num","numd","rec","nome"],bug:["num","numd","rec","nome"]};
+const sortGet=k=>{try{const v=localStorage.getItem("sort_"+k);return SORTSETS[k].includes(v)?v:"num"}catch(_){return "num"}};
+const numKey=a=>{const t=String(a.num||a.proc||"").trim(),m=t.match(/^(\d+)\s*[\/-]\s*(\d{4})$/);return m?(+m[2])*1e7+(+m[1]):(parseInt(t,10)||0)};
+function sortList(list,k){const m=sortGet(k),t=a=>a.emitida||a.criadoEm||0,nm=(a,b,f)=>String(a[f]||"").localeCompare(String(b[f]||""),"pt-BR",{sensitivity:"base"});
+  const f={num:(a,b)=>numKey(a)-numKey(b),numd:(a,b)=>numKey(b)-numKey(a),rec:(a,b)=>t(b)-t(a)||numKey(b)-numKey(a),val:(a,b)=>(a.ate?0:1)-(b.ate?0:1)||String(a.ate||"").localeCompare(String(b.ate||""))||numKey(a)-numKey(b),nome:(a,b)=>nm(a,b,"nome")||numKey(a)-numKey(b),placa:(a,b)=>nm(a,b,"placa")||numKey(a)-numKey(b)}[m];
+  return [...list].sort(f)}
+const sortBar=k=>`<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px;font-size:12px"><label style="display:flex;align-items:center;gap:6px;opacity:.9">Ordenar por <select data-sort="${k}" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line,#8aa);background:transparent;color:inherit;font:inherit">${SORTSETS[k].map(o=>`<option value="${o}"${o===sortGet(k)?" selected":""}>${SORTOPT[o]}</option>`).join("")}</select></label></div>`;
+document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-sort]");if(!el)return;const k=el.dataset.sort;try{localStorage.setItem("sort_"+k,el.value)}catch(_){}
+  ({aut:()=>autTable(),tl:()=>tlTable(),qua:()=>{QF.page=0;quaTable()},bug:()=>{BF.page=0;bugTable()}})[k]()});
 const fmtProc=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.length>4?d.slice(0,4)+"-"+d.slice(4):d};
 const cnpjMask=()=>{const pp=$("#qProc");if(pp){pp.inputMode="numeric";pp.maxLength=9;pp.addEventListener("input",()=>{pp.value=fmtProc(pp.value)})}const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
 /* ===== Autorização de Quadriciclo: um QR de identificação por processo ===== */
@@ -2202,16 +2213,16 @@ function quaStats(){const el=$("#quaStats");if(!el)return;const c=k=>QUA.filter(
 function quaTable(){
   const el=$("#quaRows");if(!el)return;
   const q=noAcc(QF.q.trim()).toLowerCase();
-  const list=QF.cur=QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||a.obs===QF.st)&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
+  const list=QF.cur=sortList(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||a.obs===QF.st)&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"qua");
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
   document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:QUA.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
   const qRow=a=>`<tr data-qua="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div></td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
-  const rl=QUA.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
+  const rl=sortList(QUA.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"qua");
   const rr=$("#quaRevRows");if(rr){$("#quaRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
-  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(QF.page*per,QF.page*per+per).map(qRow).join("")}</tbody></table></div>
+  el.innerHTML=sortBar("qua")+(list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(QF.page*per,QF.page*per+per).map(qRow).join("")}</tbody></table></div>
     <div class="pager"><span><b class="num" style="color:var(--fg)">${nf(list.length)}</b> processos · página ${QF.page+1} de ${pages}</span><div style="display:flex;gap:6px"><button class="btn sm" id="quaPrev0" ${QF.page?"":"disabled"}>Anterior</button><button class="btn sm" id="quaNext0" ${QF.page<pages-1?"":"disabled"}>Próxima</button></div></div>`
-    :`<div class="empty">${QUA.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`;
+    :`<div class="empty">${QUA.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`);
   const pv=$("#quaPrev0"),nx=$("#quaNext0");if(pv){pv.onclick=()=>{QF.page--;quaTable()};nx.onclick=()=>{QF.page++;quaTable()}}
   restoreArmed();quaStats()}
 function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(!a||!$("#quaPrev"))return;$("#quaPrev").innerHTML=`<div style="max-width:${QSM()==="rect"?"520":"420"}px;margin:8px auto">${quaSticker(a)}</div>`;
@@ -2366,16 +2377,16 @@ function bugStats(){const el=$("#bugStats");if(!el)return;const c=k=>BUG.filter(
 function bugTable(){
   const el=$("#bugRows");if(!el)return;
   const q=noAcc(BF.q.trim()).toLowerCase();
-  const list=BF.cur=BUG.filter(a=>!a.revogada&&(BF.st==="Todos"||a.obs===BF.st)&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
+  const list=BF.cur=sortList(BUG.filter(a=>!a.revogada&&(BF.st==="Todos"||a.obs===BF.st)&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"bug");
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));BF.page=Math.min(BF.page,pages-1);
   document.querySelectorAll("#bugChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===BF.st);c.querySelector("b").textContent=k==="Todos"?BUG.length:BUG.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${bugOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
   const qRow=a=>`<tr data-bug="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div></td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-buggyat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-buggyv="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-bugprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-bugedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-bugpdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-bugdel="${esc(a.proc)}">Excluir</button></td></tr>`;
-  const rl=BUG.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
+  const rl=sortList(BUG.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"bug");
   const rr=$("#bugRevRows");if(rr){$("#bugRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
-  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(BF.page*per,BF.page*per+per).map(qRow).join("")}</tbody></table></div>
+  el.innerHTML=sortBar("bug")+(list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(BF.page*per,BF.page*per+per).map(qRow).join("")}</tbody></table></div>
     <div class="pager"><span><b class="num" style="color:var(--fg)">${nf(list.length)}</b> processos · página ${BF.page+1} de ${pages}</span><div style="display:flex;gap:6px"><button class="btn sm" id="bugPrev0" ${BF.page?"":"disabled"}>Anterior</button><button class="btn sm" id="bugNext0" ${BF.page<pages-1?"":"disabled"}>Próxima</button></div></div>`
-    :`<div class="empty">${BUG.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`;
+    :`<div class="empty">${BUG.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`);
   const pv=$("#bugPrev0"),nx=$("#bugNext0");if(pv){pv.onclick=()=>{BF.page--;bugTable()};nx.onclick=()=>{BF.page++;bugTable()}}
   restoreArmed();bugStats()}
 function bugPreview(){const a=bugSel?BUG.find(x=>x.proc===bugSel):bugDraft();if(!a||!$("#bugPrev"))return;$("#bugPrev").innerHTML=`<div style="max-width:${BSM()==="rect"?"520":"420"}px;margin:8px auto">${bugSticker(a)}</div>`;
