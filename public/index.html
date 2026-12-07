@@ -1943,7 +1943,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v68";window.APPV=APPV;
+const APPV="v69";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2492,7 +2492,7 @@ const DOCT={
 };
 const DOCLS={get:k=>{try{return localStorage.getItem("doc."+k)||""}catch(_){return ""}},set:(k,v)=>{try{localStorage.setItem("doc."+k,v)}catch(_){}}};
 const APPCHECK_SITE_KEY=""; /* chave do site do reCAPTCHA v3 (pública), quando o App Check for registrado */
-const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
+const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-4-hydrogen"];
 const docSt={tipo:"pt",edit:null,busy:false,F:"Todos",q:""};
 ROUTES.splice(ROUTES.findIndex(r=>r.id==="configuracoes"),0,{id:"documentos",n:"Pareceres e Nada a Opor",ic:"os",sec:"Documentos"});
 NIC.documentos='<path d="M13.2 2.8H6.5a2 2 0 0 0-2 2v14.4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9.1z"/><path d="M13.2 2.8v6.3h6.3"/><path class="n-ln n1" d="M8 13h7"/><path class="n-ln n2" d="M8 16.5h8"/><path class="n-ln n3" d="M8 19.4h4.5"/><path class="n-spk" d="M19.2.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" stroke="none"/>';
@@ -2566,11 +2566,25 @@ async function docModel(m,json){const key=m+(json?"|json":"");
   return _gm[key]=json?M.getGenerativeModel(ai,{model:m,generationConfig:{temperature:.1,maxOutputTokens:2048,responseMimeType:"application/json"}})
     :M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:4096}});
 }
+/* Tenta os modelos em rodízio; se o Google estiver sobrecarregado, espera e tenta de novo (3 s, 8 s, 15 s) */
+const docOverload=e=>/OVERLOADED|\b50[03]\b|UNAVAILABLE|INTERNAL|try again later|high demand/i.test(String(e&&e.message||e));
+async function docTry(models,fn,waits,onWait){const errs=[],dead=new Set();
+  for(let r=0;r<waits.length;r++){
+    if(waits[r]){for(let t=waits[r];t>0;t--){onWait&&onWait(t,r);await new Promise(ok=>setTimeout(ok,1000))}}
+    for(const m of models){if(dead.has(m))continue;
+      try{return {m,v:await fn(m),errs}}
+      catch(e){e.__m=m;errs.push(e);console.warn("Gemini",m,e);
+        if(e.__started||!docOverload(e)&&/App Check|\b40[13]\b|PERMISSION|API.?key|SERVICE_DISABLED/i.test(String(e.message||e)))throw Object.assign(e,{errs});
+        if(!docOverload(e))dead.add(m)}}
+    if(dead.size===models.length)break}
+  const last=errs[errs.length-1]||new Error("sem resposta");throw Object.assign(last,{errs})}
+const docWaitMsg=(t,r)=>docMsg(`O Gemini está sobrecarregado no Google agora. Tentando de novo em <b>${t} s</b> (tentativa ${r+1} de 4)…`);
 function docErr(e,all){
   const raw=x=>{if(!x)return "";const c=x.code||x.status||(x.customErrorData&&x.customErrorData.status)||"";return (c?"["+c+"] ":"")+String(x.message||x).slice(0,400)};
   const s=raw(e),A=(all&&all.length?all:[e]).map(raw).join(" | ");
   let h;
-  if(/App Check/i.test(A))h="O Firebase está exigindo App Check no AI Logic e o app ainda não está registrado nele. Desligue a exigência no console (App Check › APIs › Firebase AI Logic › Não aplicar) ou registre o app com reCAPTCHA.";
+  if(/OVERLOADED|high demand|\b503\b|UNAVAILABLE/i.test(A))h="O Gemini está sobrecarregado no Google neste momento (não é a sua cota). Já tentei 4 vezes. Espere um ou dois minutos e clique de novo.";
+  else if(/App Check/i.test(A))h="O Firebase está exigindo App Check no AI Logic e o app ainda não está registrado nele. Desligue a exigência no console (App Check › APIs › Firebase AI Logic › Não aplicar) ou registre o app com reCAPTCHA.";
   else if(/\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded/i.test(A))h="O Google recusou por limite de uso (cota) do Gemini.";
   else if(/\b40[13]\b|PERMISSION_DENIED|API.?key|has not been used|SERVICE_DISABLED|is disabled|are blocked|referer/i.test(A))h="O Google recusou a chamada ao Gemini por permissão. Confira no console do Firebase, em AI Logic, se a Gemini Developer API está ativada, e se a chave de API do app não tem restrição que bloqueie o Firebase AI Logic.";
   else if(/\b404\b|NOT_FOUND|is not found|not supported for/i.test(A))h="Modelo do Gemini não encontrado.";
@@ -2740,10 +2754,10 @@ async function docExtract(inner){
 "condicionantes": condições ou medidas que o próprio documento proponha, se houver,
 "encaminhar": órgão para onde o processo deve seguir, só se o documento indicar.
 Use "" quando o dado não constar. Não invente nada.${d.sol.trim()?"\n\nTEXTO DA SOLICITAÇÃO:\n"+d.sol.trim().slice(0,30000):""}`;
-  const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,j=null;const errs=[];
-  for(const m of models){try{const gm=await docModel(m,true);const r=await gm.generateContent(docParts(prompt));
-      const t=r.response.text().replace(/^```(json)?|```$/g,"").trim();j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));err=null;break}
-    catch(e){err=e;errs.push(e);console.warn("Gemini leitura",m,e)}}
+  const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,j=null,errs=[];
+  try{const res=await docTry(models,async m=>{const gm=await docModel(m,true);const r=await gm.generateContent(docParts(prompt));
+      const t=r.response.text().replace(/^```(json)?|```$/g,"").trim();return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1))},inner?[0,3]:[0,3,8,15],docWaitMsg);j=res.v}
+  catch(e){err=e;errs=e.errs||[e]}
   docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
   if(err||!j){if(inner){if(err)console.warn("Leitura do cabeçalho falhou",errs);return}docMsg(err?docErr(err,errs):"Não consegui ler os dados do arquivo. Cole o texto da solicitação e clique em Redigir com Gemini.",1);return}
   const put=(id,v)=>{v=String(v||"").trim();const e=$(id);if(v&&e)e.value=v};
@@ -2798,13 +2812,14 @@ async function docGen(fromImport){
   if(ta.value.trim()&&!confirm("Substituir o texto atual por um novo texto do Gemini?"))return;
   if(!fromImport&&!d.ass&&(d.sol.trim()||docSt.file)){await docExtract(true);if(docSt.busy)return;d=docData()}
   docSt.busy=true;btn.disabled=true;btn.classList.add("busy");btn.querySelector("span").textContent="Gemini redigindo…";docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.");
-  const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,used="";const errs=[];
-  for(const m of models){let started=false;
-    try{const gm=await docModel(m);const r=await gm.generateContentStream(docParts(docPrompt(d)+(docSt.file?DOC_FILE_NOTE:"")));let out="";
-      for await(const ch of r.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;started=true;ta.value=docClean(out);docRenderSoon()}}
+  const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,used="",errs=[];
+  try{const res=await docTry(models,async m=>{let out="",started=false;docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.");
+      try{const gm=await docModel(m);const r=await gm.generateContentStream(docParts(docPrompt(d)+(docSt.file?DOC_FILE_NOTE:"")));
+        for await(const ch of r.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;started=true;ta.value=docClean(out);docRenderSoon()}}}
+      catch(e){e.__started=started;throw e}
       if(!out.trim())throw new Error("O Gemini devolveu um texto vazio");
-      ta.value=docClean(out);err=null;used=m;break}
-    catch(e){err=e;e.__m=m;errs.push(e);console.warn("Gemini",m,e);if(started)break}}
+      ta.value=docClean(out);return out},[0,3,8,15],docWaitMsg);used=res.m}
+  catch(e){err=e;errs=e.errs||[e]}
   docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
   if(err){docMsg(docErr(err,errs),1);return}
   docRender();docMsg(`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção e corrija o que for preciso. Depois use <b>Copiar texto para o SEI</b>, ou baixe em Word ou PDF. Procure por [COMPLETAR] no texto.`);
