@@ -1896,7 +1896,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v50";window.APPV=APPV;
+const APPV="v51";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2097,6 +2097,8 @@ matchMedia("(prefers-color-scheme: light)").addEventListener("change",paintTheme
 paintTheme();
 window.addEventListener("hashchange",()=>route());
 
+const fmtCnpj=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,14);let o=d.slice(0,2);if(d.length>2)o+="."+d.slice(2,5);if(d.length>5)o+="."+d.slice(5,8);if(d.length>8)o+="/"+d.slice(8,12);if(d.length>12)o+="-"+d.slice(12);return o};
+const cnpjMask=()=>{const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
 /* ===== Autorização de Quadriciclo: um QR de identificação por processo ===== */
 const QUA=[]; let quaSel=null, quaEdit=null;
 const QF={q:"",st:"Todos",page:0,cur:[]};
@@ -2151,7 +2153,7 @@ function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(
 function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
 function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;quaSel=null;quaDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=a.cadastur||"";$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
+  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
   const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
   if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
   quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2229,7 +2231,7 @@ function quaImport(file){
     }catch(e){msg("Não consegui ler a planilha: "+(e&&e.message||e))}};rd.readAsArrayBuffer(file)};
   if(window.XLSX)go();else{msg("Carregando leitor de planilha…");const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=go;s.onerror=()=>msg("Não consegui carregar o leitor de planilha. Verifique a internet.");document.head.appendChild(s)}}
 VIEWS.quadriciclo.after=function(v){
-  quaSel=null;quaEdit=null;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
+  quaSel=null;quaEdit=null;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;cnpjMask();
   const f=$("#quaForm");
   f.addEventListener("input",()=>{quaSel=null;quaPreview()});
   f.addEventListener("submit",e=>{e.preventDefault();const a=quaDraft();
@@ -2314,7 +2316,7 @@ function bugPreview(){const a=bugSel?BUG.find(x=>x.proc===bugSel):bugDraft();if(
 function bugFormReset(){const f=$("#bugForm");if(!f)return;bugEdit=null;f.reset();$("#qProc").readOnly=false;bugDraft.code=autCode("BG");$("#qCode").value=bugDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#bugEditCancel");if(c)c.remove();$("#bugFormT").textContent="Novo processo"}
 function bugEditOn(p){const a=BUG.find(x=>x.proc===p);if(!a)return;bugEdit=p;bugSel=null;bugDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=a.cadastur||"";$("#qCode").value=a.code;
+  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qCode").value=a.code;
   const b=$("#bugForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#bugFormT").textContent="Editando processo";
   if(!$("#bugEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="bugEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{bugFormReset();bugPreview()};b.after(c)}
   bugPreview();$("#bugForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2392,7 +2394,7 @@ function bugImport(file){
     }catch(e){msg("Não consegui ler a planilha: "+(e&&e.message||e))}};rd.readAsArrayBuffer(file)};
   if(window.XLSX)go();else{msg("Carregando leitor de planilha…");const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=go;s.onerror=()=>msg("Não consegui carregar o leitor de planilha. Verifique a internet.");document.head.appendChild(s)}}
 VIEWS.buggy.after=function(v){
-  bugSel=null;bugEdit=null;bugDraft.code=autCode("BG");$("#qCode").value=bugDraft.code;
+  bugSel=null;bugEdit=null;bugDraft.code=autCode("BG");$("#qCode").value=bugDraft.code;cnpjMask();
   const f=$("#bugForm");
   f.addEventListener("input",()=>{bugSel=null;bugPreview()});
   f.addEventListener("submit",e=>{e.preventDefault();const a=bugDraft();
