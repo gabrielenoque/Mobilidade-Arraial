@@ -675,6 +675,8 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
 .doc-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
 .doc-gen{justify-content:center;background:linear-gradient(120deg,#C026D3,#6366F1 55%,#22D3EE)!important;color:#fff!important;border:0!important}
 .doc-gen.busy .ic{animation:lgspin 1.6s linear infinite}
+.doc-imp{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;margin-bottom:12px;font-size:12.5px}.doc-imp.on{border-style:solid;border-color:var(--accent);background:var(--accent-soft)}.doc-imp .t2{flex:1 1 200px;line-height:1.4}
+.doc-more{border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-transform:none;letter-spacing:0;font-family:var(--f-body)}.doc-more summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--fg)}
 .dpv{position:relative;overflow:hidden;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);padding:14px;min-height:200px}
 .dpv-in{width:794px;transform-origin:0 0;display:flex;flex-direction:column;gap:18px}
 .dpg{width:794px;height:1123px;flex:none;background:#fff;color:#000;position:relative;overflow:hidden;font-family:"DocSerif","Times New Roman",Times,serif;font-size:15.5px;line-height:1.3;box-shadow:0 8px 26px rgba(0,0,0,.28);text-align:left;letter-spacing:0;word-spacing:0;text-transform:none;text-rendering:geometricPrecision;font-kerning:normal;font-variant-ligatures:common-ligatures}
@@ -1941,7 +1943,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v65";window.APPV=APPV;
+const APPV="v66";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2529,7 +2531,7 @@ function docPrompt(d){
   const T=DOCT[d.tipo], L=[];
   const f=(k,v)=>{if(String(v||"").trim())L.push(k+": "+String(v).trim())};
   f("Assunto",d.ass);f("Origem do pedido",d.orig);f("Local",d.local);f("Interessado",d.inter);f("Processo",d.proc);
-  f("O que foi pedido e os fatos",d.fatos);f("Manifestação da Secretaria",d.man);f("Condicionantes e recomendações",d.cond);f("Encaminhar o processo para",d.enc);
+  f("O que foi pedido e os fatos",d.fatos);if(String(d.sol||"").trim())L.push("TEXTO DA SOLICITAÇÃO (colado pelo servidor; é a fonte principal dos fatos):\n"+String(d.sol).trim().slice(0,30000));f("Manifestação da Secretaria",d.man);f("Condicionantes e recomendações",d.cond);f("Encaminhar o processo para",d.enc);
   const dados="DADOS DO CASO\n"+(L.join("\n")||"(nenhum dado informado)");
   const extra=d.extra.trim()?"\n\nPEDIDO ADICIONAL DO SERVIDOR: "+d.extra.trim():"";
   if(d.tipo==="pt") return `Redija o corpo de um PARECER TÉCNICO, seguindo exatamente a estrutura, o tom e a extensão dos exemplos reais abaixo.
@@ -2551,13 +2553,14 @@ ${DOC_EX_PT}
 ${dados}${extra}`;
 }
 const _gm={};let _aiMods=null;
-async function docModel(m){
-  if(_gm[m])return _gm[m];
+async function docModel(m,json){const key=m+(json?"|json":"");
+  if(_gm[key])return _gm[key];
   if(!_aiMods)_aiMods=Promise.all([import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-ai.js`)]).catch(e=>{_aiMods=null;throw e});
   const [A,M]=await _aiMods;
   const app=A.getApps().find(a=>a.name==="ia")||A.initializeApp(FBCFG,"ia");
   const ai=M.getAI(app,{backend:new M.GoogleAIBackend()});
-  return _gm[m]=M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:4096}});
+  return _gm[key]=json?M.getGenerativeModel(ai,{model:m,generationConfig:{temperature:.1,maxOutputTokens:2048,responseMimeType:"application/json"}})
+    :M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:4096}});
 }
 function docErr(e){const s=String(e&&(e.message||e.code)||e||"");
   if(/quota|429|RESOURCE_EXHAUSTED|rate/i.test(s))return "O limite gratuito do Gemini foi atingido por agora. Tente de novo em alguns minutos.";
@@ -2628,7 +2631,7 @@ function docFit(){const box=$("#dPrev");if(!box)return;const inn=box.firstElemen
 window.addEventListener("resize",()=>{if((location.hash||"").slice(1)==="documentos")docFit()});
 function docData(){const v=id=>{const e=$(id);return e?e.value:""};const prev=docSt.edit&&DOCS.find(x=>x.id===docSt.edit);
   return {tipo:docSt.tipo,num:v("#dNum").trim(),suf:v("#dSuf").trim(),proc:v("#dProc").trim(),inter:v("#dInt").trim(),ass:v("#dAss").trim(),orig:v("#dOrig").trim(),local:v("#dLocal").trim(),
-    fatos:v("#dFatos"),man:v("#dMan"),cond:v("#dCond"),enc:v("#dEnc").trim(),extra:v("#dExtra"),sig:v("#dSig").trim(),cargo:v("#dCargo").trim(),idf:v("#dIdf").trim(),
+    fatos:v("#dFatos"),sol:v("#dSol"),man:v("#dMan"),cond:v("#dCond"),enc:v("#dEnc").trim(),extra:v("#dExtra"),sig:v("#dSig").trim(),cargo:v("#dCargo").trim(),idf:v("#dIdf").trim(),
     model:v("#dModel").trim(),texto:v("#dTexto"),criado:prev?prev.criado:null,ano:prev?prev.ano:docYear()}}
 function docRender(){const box=$("#dPrev");if(!box)return;if(!docFontOK){docFontP.then(()=>{if($("#dPrev"))docRender()})}const d=docData();
   box.innerHTML=`<div class="dpv-in">${docPagesHTML(d,docPages(d))}</div>`;docFit()}
@@ -2639,29 +2642,31 @@ const docSufDef=t=>"/"+docYear()+"/ARC/SEMMU/PLASEMMU";
 function docNext(t){const y=docYear();const m=DOCS.filter(x=>x.tipo===t&&x.ano===y).reduce((a,x)=>Math.max(a,parseInt(x.num,10)||0),0);return m?String(m+1):""}
 VIEWS.documentos=function(){
   return `<div class="stat-row" id="docStats"></div><div class="grid">
-  <section class="card s5"><div class="card-h"><div><h2 id="docFormT">Dados do caso</h2><p>Preencha o que souber. O Gemini redige e você revisa antes de salvar</p></div></div>
+  <section class="card s5"><div class="card-h"><div><h2 id="docFormT">Solicitação</h2><p>Cole o texto ou importe o arquivo. O Gemini redige e você só copia para o SEI</p></div></div>
+    <div class="doc-imp" id="dImp"><button class="btn" id="dImpBtn" type="button">${CLIP}<span>Importar arquivo do processo</span></button><input type="file" id="dFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain" hidden>
+      <div class="t2" id="dFileN">PDF ou foto do requerimento, ofício ou indicação. O Gemini lê o arquivo, preenche os campos e redige o documento.</div></div>
     <div class="chips" id="docTipo" style="margin-bottom:14px">${Object.entries(DOCT).map(([k,t])=>`<button class="chip${k===docSt.tipo?" on":""}" type="button" data-t="${k}">${t.n}</button>`).join("")}</div>
     <form class="aut-form" id="docForm" autocomplete="off">
-      <label>Número<input id="dNum" inputmode="numeric" placeholder="Ex.: 50"></label>
-      <label>Complemento do número<input id="dSuf"></label>
-      <label class="full">Processo nº<input id="dProc" placeholder="ARC-040110/000000/2026"></label>
-      <label class="full">Interessado<input id="dInt"></label>
-      <label class="full">Assunto<input id="dAss" placeholder="Ex.: Interdição de via"></label>
-      <label class="full">Origem do pedido<input id="dOrig" placeholder="Ex.: Indicação de vereador, denúncia de cidadão, requerimento"></label>
-      <label class="full">Local<input id="dLocal" placeholder="Rua, avenida, praia ou bairro"></label>
-      <label class="full">O que foi pedido e os fatos<textarea id="dFatos" rows="4" placeholder="Descreva com suas palavras: o pedido, datas, horários, motivo e o que a Secretaria observou"></textarea></label>
+      <label class="full">Texto da solicitação<textarea id="dSol" rows="9" placeholder="Cole aqui o texto do requerimento, ofício, indicação ou denúncia. Ou use Importar arquivo acima."></textarea></label>
       <label class="full">Manifestação<select id="dMan"></select></label>
-      <label class="full">Condicionantes e recomendações (opcional)<textarea id="dCond" rows="3" placeholder="Ex.: sinalização com cones, apoio de agentes de trânsito, horário limite"></textarea></label>
-      <label class="full">Encaminhar para (opcional)<input id="dEnc" placeholder="Ex.: Secretaria de Segurança Pública"></label>
-      <label>Assinado por<input id="dSig"></label><label>Cargo<input id="dCargo" placeholder="Ex.: Assessor VI"></label>
-      <label>ID. Funcional<input id="dIdf"></label><label>Modelo do Gemini<input id="dModel" list="dModels"><datalist id="dModels">${DOC_MODELS.map(m=>`<option value="${m}">`).join("")}</datalist></label>
-      <label class="full">Pedido extra ao Gemini (opcional)<input id="dExtra" placeholder="Ex.: texto mais curto, citar apoio da Guarda Municipal"></label>
+      <label class="full">Orientações para o Gemini (opcional)<input id="dExtra" placeholder="Ex.: exigir cones e agentes de trânsito, encaminhar à Segurança Pública, texto mais curto"></label>
       <button class="btn pri full doc-gen" type="submit" id="dGen">${SPARK}<span>Redigir com Gemini</span></button>
       <div class="full t2" id="dMsg" style="font-size:12.5px;line-height:1.45"></div>
+      <details class="full doc-more" id="dMore"><summary>Cabeçalho do PDF e do Word <span class="t2">(o Gemini preenche pela solicitação)</span></summary>
+        <div class="aut-form" style="margin-top:12px">
+        <label>Número<input id="dNum" inputmode="numeric" placeholder="Ex.: 50"></label>
+        <label>Complemento do número<input id="dSuf"></label>
+        <label class="full">Processo nº<input id="dProc" placeholder="ARC-040110/000000/2026"></label>
+        <label class="full">Interessado<input id="dInt"></label>
+        <label class="full">Assunto<input id="dAss" placeholder="Ex.: Interdição de via"></label>
+        <label class="full">Encaminhar para<input id="dEnc" placeholder="Ex.: Secretaria de Segurança Pública"></label>
+        <label>Assinado por<input id="dSig"></label><label>Cargo<input id="dCargo" placeholder="Ex.: Assessor VI"></label>
+        <label>ID. Funcional<input id="dIdf"></label><label>Modelo do Gemini<input id="dModel" list="dModels"><datalist id="dModels">${DOC_MODELS.map(m=>`<option value="${m}">`).join("")}</datalist></label>
+        </div></details>
     </form></section>
   <section class="card s7"><div class="card-h"><div><h2>Documento</h2><p id="docMode">Revise e edite o texto. A prévia abaixo é exatamente o PDF</p></div></div>
     <label class="doc-ed">Texto do documento<textarea id="dTexto" rows="13" placeholder="Clique em Redigir com Gemini ou escreva aqui. Um parágrafo por linha. Títulos de seção em maiúsculas. **Negrito** entre dois asteriscos."></textarea></label>
-    <div class="doc-acts"><button class="btn pri" id="dSave" type="button">${I(IC.check)}Salvar documento</button><button class="btn" id="dPdf" type="button">${I(IC.dl)}Baixar PDF</button><button class="btn" id="dCopy" type="button">Copiar texto para o SEI</button><button class="btn" id="dNew" type="button">${I(IC.plus)}Novo</button></div>
+    <div class="doc-acts"><button class="btn pri" id="dCopy" type="button">${I(IC.check)}Copiar texto para o SEI</button><button class="btn" id="dWord" type="button">${I(IC.dl)}Baixar Word</button><button class="btn" id="dPdf" type="button">${I(IC.dl)}Baixar PDF</button><button class="btn" id="dSave" type="button">Salvar no sistema</button><button class="btn" id="dNew" type="button">${I(IC.plus)}Novo</button></div>
     <div class="dpv" id="dPrev"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Documentos salvos</h2><p>Clique em uma linha para abrir, editar ou baixar de novo</p></div></div>
     <div class="toolbar"><div class="chips" id="docChips">${["Todos","pt","no"].map(k=>`<button class="chip" data-k="${k}">${k==="Todos"?k:DOCT[k].n} <b>0</b></button>`).join("")}</div>
@@ -2674,15 +2679,15 @@ function docSetTipo(t,keep){docSt.tipo=t;document.querySelectorAll("#docTipo .ch
     const i=$("#dInt");if(!docSt.edit&&(!i.value||i.value==="SECRETARIA MUNICIPAL DE MOBILIDADE URBANA"))i.value=t==="pt"?"SECRETARIA MUNICIPAL DE MOBILIDADE URBANA":""}
   docRenderSoon()}
 function docMsg(h,bad){const m=$("#dMsg");if(m){m.innerHTML=h;m.style.color=bad?"var(--crit)":""}}
-function docReset(){docSt.edit=null;const f=$("#docForm");if(!f)return;f.reset();$("#dTexto").value="";
+function docReset(){docSt.edit=null;docFileClear();const f=$("#docForm");if(!f)return;f.reset();$("#dTexto").value="";
   $("#dSig").value=DOCLS.get("sig")||(SESS.me&&SESS.me.nome)||"";$("#dCargo").value=DOCLS.get("cargo");$("#dIdf").value=DOCLS.get("idf");$("#dModel").value=DOCLS.get("model")||DOC_MODELS[0];
-  $("#docFormT").textContent="Dados do caso";$("#docMode").textContent="Revise e edite o texto. A prévia abaixo é exatamente o PDF";docMsg("");docSetTipo(docSt.tipo)}
+  $("#docFormT").textContent="Solicitação";$("#docMode").textContent="Revise e edite o texto. A prévia abaixo é exatamente o PDF";docMsg("");docSetTipo(docSt.tipo)}
 function docOpen(id){const a=DOCS.find(x=>x.id===id);if(!a)return;docSt.edit=id;
   const s=(k,v)=>{const e=$(k);if(e)e.value=v||""};
-  s("#dNum",a.num);s("#dProc",a.proc);s("#dInt",a.inter);s("#dAss",a.ass);s("#dOrig",a.orig);s("#dLocal",a.local);s("#dFatos",a.fatos);s("#dCond",a.cond);s("#dEnc",a.enc);s("#dExtra","");
+  s("#dNum",a.num);s("#dProc",a.proc);s("#dInt",a.inter);s("#dAss",a.ass);s("#dOrig",a.orig);s("#dLocal",a.local);s("#dFatos",a.fatos);s("#dSol",a.sol);s("#dCond",a.cond);s("#dEnc",a.enc);s("#dExtra","");
   s("#dSig",a.sig);s("#dCargo",a.cargo);s("#dIdf",a.idf);s("#dTexto",a.texto);
   docSetTipo(a.tipo,true);s("#dSuf",a.suf);s("#dMan",a.man);
-  $("#docFormT").textContent="Editando "+DOCT[a.tipo].short.toLowerCase()+" nº "+a.num;
+  $("#docFormT").textContent="Editando "+DOCT[a.tipo].short.toLowerCase()+(a.num?" nº "+a.num:"");
   $("#docMode").innerHTML=`Editando <b>${esc(DOCT[a.tipo].short+" "+docNumFull(a))}</b> · salvo por ${esc(a.atualizadoPor||a.criadoPor||"—")}`;
   docMsg("");docRender();$("#docForm").scrollIntoView({behavior:"smooth",block:"start"})}
 function docStats(){const el=$("#docStats");if(!el)return;const y=docYear(),m=new Date().getMonth();
@@ -2692,37 +2697,122 @@ function docTable(){const el=$("#docRows");if(!el)return;docStats();
   document.querySelectorAll("#docChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===docSt.F);c.querySelector("b").textContent=k==="Todos"?DOCS.length:DOCS.filter(x=>x.tipo===k).length});
   const q=noAcc(docSt.q.trim()).toLowerCase();
   const list=DOCS.filter(x=>(docSt.F==="Todos"||x.tipo===docSt.F)&&(!q||noAcc([x.num,docNumFull(x),x.proc,x.ass,x.inter,x.local].join(" ")).toLowerCase().includes(q))).sort((a,b)=>(b.criado||0)-(a.criado||0));
-  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Nº</th><th>Tipo</th><th>Assunto · interessado</th><th>Processo</th><th>Criado</th><th></th></tr></thead><tbody>${list.map(x=>`<tr data-doc="${esc(x.id)}"${x.id===docSt.edit?' class="sel"':""}><td class="num" style="font-weight:700">${esc(docNumFull(x))}</td><td><span class="pill ${x.tipo==="pt"?"p-aberta":"p-ok"}">${DOCT[x.tipo].short}</span></td><td><div class="t1">${esc(x.ass||"—")}</div><div class="t2">${esc(x.inter||"")}</div></td><td class="num">${esc(x.proc||"—")}</td><td><div class="t1">${x.criado?fD(new Date(x.criado))+" "+new Date(x.criado).getFullYear():"—"}</div><div class="t2">${esc(x.criadoPor||"")}</div></td><td style="white-space:nowrap"><button class="btn sm" data-docpdf="${esc(x.id)}">${I(IC.dl)}PDF</button> <button class="btn sm" data-docdel="${esc(x.id)}">Excluir</button></td></tr>`).join("")}</tbody></table></div>`
+  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Nº</th><th>Tipo</th><th>Assunto · interessado</th><th>Processo</th><th>Criado</th><th></th></tr></thead><tbody>${list.map(x=>`<tr data-doc="${esc(x.id)}"${x.id===docSt.edit?' class="sel"':""}><td class="num" style="font-weight:700">${esc(docNumFull(x))}</td><td><span class="pill ${x.tipo==="pt"?"p-aberta":"p-ok"}">${DOCT[x.tipo].short}</span></td><td><div class="t1">${esc(x.ass||"—")}</div><div class="t2">${esc(x.inter||"")}</div></td><td class="num">${esc(x.proc||"—")}</td><td><div class="t1">${x.criado?fD(new Date(x.criado))+" "+new Date(x.criado).getFullYear():"—"}</div><div class="t2">${esc(x.criadoPor||"")}</div></td><td style="white-space:nowrap"><button class="btn sm" data-docpdf="${esc(x.id)}">${I(IC.dl)}PDF</button> <button class="btn sm" data-docword="${esc(x.id)}">${I(IC.dl)}Word</button> <button class="btn sm" data-docdel="${esc(x.id)}">Excluir</button></td></tr>`).join("")}</tbody></table></div>`
     :`<div class="empty">${DOCS.length?"Nenhum documento com esse filtro.":"Nenhum documento salvo ainda. Preencha os dados do caso e clique em Redigir com Gemini."}</div>`}
-async function docGen(){
-  if(docSt.busy)return;const d=docData(),ta=$("#dTexto"),btn=$("#dGen");
-  if(!d.fatos.trim()&&!d.ass){docMsg("Informe pelo menos o assunto ou o que foi pedido.",1);return}
+/* ---------- Importar arquivo do processo ---------- */
+const CLIP='<svg class="ic" viewBox="0 0 24 24"><path d="M21 11.5 12.4 20a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg>';
+const DOC_FILE_NOTE="\n\nO ARQUIVO ANEXADO é o documento original do processo (requerimento, ofício, indicação ou similar). Use-o como fonte principal dos fatos. Os DADOS DO CASO acima complementam o arquivo e prevalecem quando houver diferença. Não copie trechos longos do arquivo: redija com as palavras da Secretaria.";
+const DOC_MIMES={pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",txt:"text/plain"};
+function docParts(text){return docSt.file?[{text},{inlineData:{mimeType:docSt.file.mime,data:docSt.file.data}}]:text}
+function docFileShow(){const n=$("#dFileN"),b=$("#dImpBtn");if(!n||!b)return;const f=docSt.file;
+  $("#dImp").classList.toggle("on",!!f);
+  b.querySelector("span").textContent=f?"Remover arquivo":"Importar arquivo do processo";
+  n.innerHTML=f?`<b>${esc(f.name)}</b> · ${(f.size/1024/1024).toFixed(1).replace(".",",")} MB · o Gemini usa este arquivo ao redigir`:"PDF ou foto do requerimento, ofício ou indicação. O Gemini lê o arquivo, preenche os campos e redige o documento."}
+function docFileClear(){docSt.file=null;docFileShow()}
+async function docImport(fl){
+  const ext=(fl.name.split(".").pop()||"").toLowerCase(),mime=DOC_MIMES[ext]||(/^image\/(png|jpeg|webp)$|^application\/pdf$|^text\/plain$/.test(fl.type)?fl.type:"");
+  if(!mime){docMsg(/docx?$/.test(ext)?"Arquivo do Word não é lido pelo Gemini. Salve como PDF (Arquivo › Salvar como › PDF) e importe o PDF.":"Formato não aceito. Use PDF, foto (JPG, PNG) ou texto (.txt).",1);return}
+  if(fl.size>15*1024*1024){docMsg("Arquivo grande demais (máximo 15 MB). Envie só as páginas do pedido.",1);return}
+  const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=()=>no(r.error);r.readAsDataURL(fl)});
+  docSt.file={name:fl.name,mime,data,size:fl.size};docFileShow();
+  logAct("Documentos","Importou arquivo",fl.name,"");
+  await docExtract()}
+async function docExtract(inner){
+  const btn=$("#dGen"),d=docData();if(docSt.busy||(!docSt.file&&!d.sol.trim()))return;
+  docSt.busy=true;btn.disabled=true;btn.classList.add("busy");btn.querySelector("span").textContent="Gemini lendo a solicitação…";docMsg("Lendo a solicitação e preenchendo o cabeçalho…");
+  const prompt=`Leia ${docSt.file?"o arquivo anexado":"o texto da solicitação abaixo"}. É um documento de processo dirigido à Secretaria Municipal de Mobilidade Urbana de Arraial do Cabo (requerimento, ofício, indicação, denúncia, memorando ou similar). Extraia os dados e responda SOMENTE com um objeto JSON com estas chaves:
+"tipo": "no" se o pedido for de anuência ou autorização para evento, obra, filmagem, uso ou interdição temporária de via ou similar, em que cabe uma declaração de nada a opor; senão "pt" (parecer técnico),
+"processo": número do processo, se constar,
+"interessado": quem faz o pedido (pessoa, empresa ou órgão), em letras maiúsculas,
+"assunto": assunto curto, de 2 a 5 palavras, por exemplo "Interdição de via" ou "Vaga para idoso",
+"origem": origem do pedido, por exemplo "Requerimento de Fulano", "Indicação do Vereador Fulano", "Ofício nº 12/2026 da Secretaria de Turismo",
+"local": local ou endereço do pedido,
+"fatos": resumo objetivo do pedido e dos fatos, com datas, horários e quantidades que constarem no arquivo,
+"condicionantes": condições ou medidas que o próprio documento proponha, se houver,
+"encaminhar": órgão para onde o processo deve seguir, só se o documento indicar.
+Use "" quando o dado não constar. Não invente nada.${d.sol.trim()?"\n\nTEXTO DA SOLICITAÇÃO:\n"+d.sol.trim().slice(0,30000):""}`;
+  const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,j=null;
+  for(const m of models){try{const gm=await docModel(m,true);const r=await gm.generateContent(docParts(prompt));
+      const t=r.response.text().replace(/^```(json)?|```$/g,"").trim();j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));err=null;break}
+    catch(e){err=e;console.warn("Gemini leitura",m,e)}}
+  docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
+  if(err||!j){if(inner)return;docMsg(err?docErr(err):"Não consegui ler os dados do arquivo. Cole o texto da solicitação e clique em Redigir com Gemini.",1);return}
+  const put=(id,v)=>{v=String(v||"").trim();const e=$(id);if(v&&e)e.value=v};
+  put("#dProc",j.processo);if(docSt.tipo==="no")put("#dInt",j.interessado);put("#dAss",j.assunto);put("#dOrig",j.origem);put("#dLocal",j.local);put("#dFatos",j.fatos);put("#dCond",j.condicionantes);put("#dEnc",j.encaminhar);
+  docRender();if(inner)return;
+  if(!$("#dTexto").value.trim()){docMsg("Arquivo lido. Agora o Gemini redige o documento…");await docGen(true)}
+  else docMsg("Arquivo lido. Confira a <b>Manifestação</b> e clique em <b>Redigir com Gemini</b> para refazer o texto.")}
+
+/* ---------- Word (.docx) no mesmo padrão ---------- */
+let _docx=null;
+function loadDocx(){if(window.docx)return Promise.resolve(window.docx);if(_docx)return _docx;
+  _docx=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";sc.onload=()=>window.docx?ok(window.docx):no(new Error("docx"));sc.onerror=()=>{_docx=null;no(new Error("docx"))};document.head.appendChild(sc)});return _docx}
+const docUnesc=s=>String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,"&");
+async function docWord(d,btn){
+  btn&&(btn.disabled=true);
+  try{const X=await loadDocx(),T=DOCT[d.tipo],F="Times New Roman",SZ=24;
+    const run=(t,o={})=>new X.TextRun({text:t,font:F,size:SZ,...o});
+    const runsOf=html=>html.split(/(<b>[\s\S]*?<\/b>)/).filter(Boolean).map(x=>/^<b>/.test(x)?run(docUnesc(x.replace(/<\/?b>/g,"")),{bold:true}):run(docUnesc(x.replace(/<\/?b>/g,""))));
+    const P=(children,o={})=>new X.Paragraph({children,spacing:{after:120,line:276},...o});
+    const crest=Uint8Array.from(atob(PMCREST.split(",")[1]),c=>c.charCodeAt(0));
+    const kids=[
+      new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{after:120},children:[new X.ImageRun({type:"png",data:crest,transformation:{width:76,height:76}})]}),
+      ...["Estado do Rio de Janeiro","Prefeitura Municipal de Arraial do Cabo","SECRETARIA MUNICIPAL DE MOBILIDADE URBANA"].map(t=>new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{after:0},children:[run(t,{size:22})]})),
+      new X.Paragraph({spacing:{before:240,after:200},shading:{type:X.ShadingType.CLEAR,fill:"E6E6E6",color:"auto"},children:[run(" ",{size:16})]})];
+    const B={style:X.BorderStyle.SINGLE,size:6,color:"000000"},borders={top:B,bottom:B,left:B,right:B};
+    const cell=(t,bd,w)=>new X.TableCell({borders,width:{size:w,type:X.WidthType.PERCENTAGE},margins:{top:80,bottom:80,left:120,right:120},verticalAlign:X.VerticalAlign.CENTER,
+      children:[new X.Paragraph({spacing:{after:0},children:[run(t||" ",bd?{bold:true,shading:{type:X.ShadingType.CLEAR,fill:"E6E6E6",color:"auto"}}:{})]})]});
+    kids.push(new X.Table({width:{size:100,type:X.WidthType.PERCENTAGE},columnWidths:[2500,6400],rows:[[T.lbl,docNumFull(d),1],["PROCESSO Nº",d.proc,1],["INTERESSADO:",d.inter,1],["ASSUNTO:",d.ass,0]].map(([l,v,bd])=>new X.TableRow({children:[cell(l,bd,28),cell(v,bd,72)]}))}));
+    kids.push(P([run("")],{spacing:{after:360}}));
+    docBody(d.texto).forEach(b=>{
+      if(b.k==="h2")kids.push(P([run(docUnesc(b.html.replace(/<[^>]+>/g,"")),{bold:true})],{spacing:{before:240,after:120},keepNext:true}));
+      else if(b.cls==="dpg-li")kids.push(P(runsOf(b.words.join(" ")),{alignment:X.AlignmentType.JUSTIFIED,indent:{left:400,hanging:300}}));
+      else kids.push(P(runsOf(b.words.join(" ")),{alignment:X.AlignmentType.JUSTIFIED}))});
+    if(d.tipo==="no"){const dt=d.criado?new Date(d.criado):new Date();kids.push(P([run(`Arraial do Cabo, ${dt.getDate()} de ${MESX[dt.getMonth()]} de ${dt.getFullYear()}.`)],{alignment:X.AlignmentType.RIGHT,spacing:{before:360,after:0}}))}
+    if(String(d.sig||"").trim()){kids.push(new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{before:840,after:40},keepNext:true,keepLines:true,children:[run(d.sig,{bold:true})]}));
+      if(d.cargo)kids.push(new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{after:40},keepNext:!!d.idf,children:[run(d.cargo)]}));
+      if(d.idf)kids.push(new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{after:0},children:[run("ID. Funcional "+d.idf)]}))}
+    const ft=`${T.short} ${docNumFull(d)}${d.proc?"    Processo "+d.proc:""} / pg. `;
+    const doc=new X.Document({creator:"Gestão Urbana OS",title:T.n+" "+docNumFull(d),styles:{default:{document:{run:{font:F,size:SZ}}}},
+      sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1000,bottom:1300,left:1250,right:1250,footer:560}}},
+        footers:{default:new X.Footer({children:[new X.Paragraph({alignment:X.AlignmentType.CENTER,children:[new X.TextRun({text:ft,font:"Arial",size:19,color:"A3A3A3"}),new X.TextRun({children:[X.PageNumber.CURRENT],font:"Arial",size:19,color:"A3A3A3"})]})]})},
+        children:kids}]});
+    const blob=await X.Packer.toBlob(doc);
+    const name=(T.short+" "+(d.num||"rascunho")+"-"+d.ano+(d.ass?" - "+d.ass:"")).replace(/[\\/:*?"<>|]+/g," ").slice(0,90);
+    await webDL().save({filename:name+".docx",data:blob});toast("Arquivo do Word salvo");
+    logAct("Documentos","Baixou Word",T.short+" "+docNumFull(d),d.ass)}
+  catch(e){console.warn(e);toast("Não foi possível gerar o arquivo do Word")}
+  finally{btn&&(btn.disabled=false)}}
+async function docGen(fromImport){
+  if(docSt.busy)return;let d=docData(),ta=$("#dTexto"),btn=$("#dGen");
+  if(!d.sol.trim()&&!docSt.file&&!d.ass){docMsg("Cole o texto da solicitação ou importe o arquivo.",1);return}
   if(ta.value.trim()&&!confirm("Substituir o texto atual por um novo texto do Gemini?"))return;
+  if(!fromImport&&!d.ass&&(d.sol.trim()||docSt.file)){await docExtract(true);if(docSt.busy)return;d=docData()}
   docSt.busy=true;btn.disabled=true;btn.classList.add("busy");btn.querySelector("span").textContent="Gemini redigindo…";docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.");
   const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,used="";
   for(const m of models){let started=false;
-    try{const gm=await docModel(m);const r=await gm.generateContentStream(docPrompt(d));let out="";
+    try{const gm=await docModel(m);const r=await gm.generateContentStream(docParts(docPrompt(d)+(docSt.file?DOC_FILE_NOTE:"")));let out="";
       for await(const ch of r.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;started=true;ta.value=docClean(out);docRenderSoon()}}
       if(!out.trim())throw new Error("O Gemini devolveu um texto vazio");
       ta.value=docClean(out);err=null;used=m;break}
     catch(e){err=e;console.warn("Gemini",m,e);if(started)break}}
   docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
   if(err){docMsg(docErr(err),1);return}
-  docRender();docMsg(`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção, corrija o que for preciso e clique em <b>Salvar documento</b>. Procure por [COMPLETAR] no texto.`);
+  docRender();docMsg(`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção e corrija o que for preciso. Depois use <b>Copiar texto para o SEI</b>, ou baixe em Word ou PDF. Procure por [COMPLETAR] no texto.`);
   logAct("Documentos","Redigiu com Gemini",DOCT[d.tipo].short+" "+docNumFull(d),d.ass)}
 function docSave(){const d=docData();
-  if(!/^\d+$/.test(d.num)){toast("Informe o número do documento");$("#dNum").focus();return}
+  if(d.num&&!/^\d+$/.test(d.num)){toast("O número deve ter só algarismos");$("#dMore").open=true;$("#dNum").focus();return}
   if(!d.texto.trim()){toast("O texto do documento está vazio");return}
-  const id=d.tipo+"-"+d.ano+"-"+d.num;
-  if(DOCS.some(x=>x.id===id)&&docSt.edit!==id){toast("Já existe "+DOCT[d.tipo].short+" nº "+d.num+" em "+d.ano+". Use outro número");return}
+  const id=d.num?d.tipo+"-"+d.ano+"-"+d.num:(docSt.edit&&!/-\d+$/.test(docSt.edit)?docSt.edit:d.tipo+"-"+d.ano+"-s"+Date.now().toString(36));
+  if(d.num&&DOCS.some(x=>x.id===id)&&docSt.edit!==id){toast("Já existe "+DOCT[d.tipo].short+" nº "+d.num+" em "+d.ano+". Use outro número");return}
   const prev=docSt.edit&&DOCS.find(x=>x.id===docSt.edit),me=SESS.me||{};
-  const rec={id,tipo:d.tipo,num:d.num,ano:d.ano,suf:d.suf,proc:d.proc,inter:d.inter,ass:d.ass,orig:d.orig,local:d.local,fatos:d.fatos,man:d.man,cond:d.cond,enc:d.enc,sig:d.sig,cargo:d.cargo,idf:d.idf,texto:d.texto,
+  const rec={id,tipo:d.tipo,num:d.num,ano:d.ano,suf:d.suf,proc:d.proc,inter:d.inter,ass:d.ass,orig:d.orig,local:d.local,fatos:d.fatos,sol:d.sol,man:d.man,cond:d.cond,enc:d.enc,sig:d.sig,cargo:d.cargo,idf:d.idf,texto:d.texto,arquivo:docSt.file?docSt.file.name:(prev&&prev.arquivo)||"",
     criado:prev?prev.criado:Date.now(),criadoPor:prev?prev.criadoPor:me.nome||"",atualizado:Date.now(),atualizadoPor:me.nome||""};
   if(prev&&prev.id!==id){const i=DOCS.indexOf(prev);DOCS.splice(i,1);dbDel("doc",prev.id)}
   const i=DOCS.findIndex(x=>x.id===id);if(i>=0)DOCS[i]=rec;else DOCS.push(rec);
   dbSet("doc",id,rec);docSt.edit=id;
   logAct("Documentos",prev?"Editou documento":"Salvou documento",DOCT[d.tipo].short+" "+docNumFull(d),d.ass);
-  toast(DOCT[d.tipo].short+" nº "+d.num+" salvo");docOpen(id);docTable()}
+  toast(DOCT[d.tipo].short+(d.num?" nº "+d.num:"")+" salvo");docOpen(id);docTable()}
 /* Congela as quebras de linha da tela antes da foto do PDF: cada linha vira um bloco, então o PDF quebra igual ao painel em qualquer navegador */
 function docFreeze(root){
   root.querySelectorAll(".dpg-p,.dpg-li").forEach(p=>{
@@ -2772,12 +2862,15 @@ VIEWS.documentos.after=function(v){
   $("#docForm").addEventListener("input",docRenderSoon);$("#dTexto").addEventListener("input",docRenderSoon);
   $("#docForm").onsubmit=e=>{e.preventDefault();docGen()};
   $("#docTipo").onclick=e=>{const c=e.target.closest("[data-t]");if(c&&c.dataset.t!==docSt.tipo)docSetTipo(c.dataset.t)};
-  $("#dSave").onclick=docSave;$("#dCopy").onclick=docCopy;$("#dPdf").onclick=e=>docPDF(docData(),e.currentTarget);
+  $("#dSave").onclick=docSave;$("#dCopy").onclick=docCopy;$("#dPdf").onclick=e=>docPDF(docData(),e.currentTarget);$("#dWord").onclick=e=>docWord(docData(),e.currentTarget);
+  $("#dImpBtn").onclick=()=>{if(docSt.file){docFileClear();return}$("#dFile").click()};
+  $("#dFile").onchange=e=>{const fl=e.target.files[0];e.target.value="";if(fl)docImport(fl)};
   $("#dNew").onclick=()=>{docReset();docTable();$("#docForm").scrollIntoView({behavior:"smooth",block:"start"})};
   $("#docChips").onclick=e=>{const c=e.target.closest("[data-k]");if(c){docSt.F=c.dataset.k;docTable()}};
   $("#docQ").oninput=e=>{docSt.q=e.target.value;docTable()};
   $("#docRows").onclick=e=>{
     const pb=e.target.closest("[data-docpdf]");if(pb){e.stopPropagation();const a=DOCS.find(x=>x.id===pb.dataset.docpdf);if(a)docPDF(a,pb);return}
+    const wb=e.target.closest("[data-docword]");if(wb){e.stopPropagation();const a=DOCS.find(x=>x.id===wb.dataset.docword);if(a)docWord(a,wb);return}
     const db=e.target.closest("[data-docdel]");if(db){e.stopPropagation();if(!armDelete(db))return;const i=DOCS.findIndex(x=>x.id===db.dataset.docdel);if(i<0)return;const a=DOCS[i];DOCS.splice(i,1);dbDel("doc",a.id);
       logAct("Documentos","Excluiu documento",DOCT[a.tipo].short+" "+docNumFull(a),a.ass);if(docSt.edit===a.id)docReset();docTable();toast(DOCT[a.tipo].short+" nº "+a.num+" excluído");return}
     const r=e.target.closest("[data-doc]");if(r)docOpen(r.dataset.doc)};
