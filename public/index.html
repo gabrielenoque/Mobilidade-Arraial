@@ -1945,7 +1945,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v77";window.APPV=APPV;
+const APPV="v78";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2164,15 +2164,15 @@ window.addEventListener("hashchange",()=>route());
 
 const fmtCnpj=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,14);let o=d.slice(0,2);if(d.length>2)o+="."+d.slice(2,5);if(d.length>5)o+="."+d.slice(5,8);if(d.length>8)o+="/"+d.slice(8,12);if(d.length>12)o+="-"+d.slice(12);return o};
 /* ===== Ordenação das listas (padrão: número crescente) ===== */
-const SORTOPT={num:"Número crescente",numd:"Número decrescente",rec:"Mais recente",val:"Validade (vence primeiro)",nome:"Responsável (A–Z)",placa:"Placa (A–Z)"};
-const SORTSETS={aut:["num","numd","rec","val","nome","placa"],tl:["num","numd","rec","val","nome","placa"],qua:["num","numd","rec","nome"],bug:["num","numd","rec","nome"]};
-const sortGet=k=>{try{const v=localStorage.getItem("sort_"+k);return SORTSETS[k].includes(v)?v:"num"}catch(_){return "num"}};
+const SORTOPT={numd:"Número decrescente",num:"Número crescente",rec:"Mais recente",val:"Validade (vence primeiro)",nome:"Responsável (A–Z)",placa:"Placa (A–Z)"};
+const SORTSETS={aut:["numd","num","rec","val","nome","placa"],tl:["numd","num","rec","val","nome","placa"],qua:["numd","num","rec","nome"],bug:["numd","num","rec","nome"]};
+const sortGet=k=>{try{const v=localStorage.getItem("sort2_"+k);return SORTSETS[k].includes(v)?v:"numd"}catch(_){return "numd"}};
 const numKey=a=>{const t=String(a.num||a.proc||"").trim(),m=t.match(/^(\d+)\s*[\/-]\s*(\d{4})$/);return m?(+m[2])*1e7+(+m[1]):(parseInt(t,10)||0)};
 function sortList(list,k){const m=sortGet(k),t=a=>a.emitida||a.criadoEm||0,nm=(a,b,f)=>String(a[f]||"").localeCompare(String(b[f]||""),"pt-BR",{sensitivity:"base"});
   const f={num:(a,b)=>numKey(a)-numKey(b),numd:(a,b)=>numKey(b)-numKey(a),rec:(a,b)=>t(b)-t(a)||numKey(b)-numKey(a),val:(a,b)=>(a.ate?0:1)-(b.ate?0:1)||String(a.ate||"").localeCompare(String(b.ate||""))||numKey(a)-numKey(b),nome:(a,b)=>nm(a,b,"nome")||numKey(a)-numKey(b),placa:(a,b)=>nm(a,b,"placa")||numKey(a)-numKey(b)}[m];
   return [...list].sort(f)}
 const sortBar=k=>`<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 8px;font-size:12px"><label style="display:flex;align-items:center;gap:6px;opacity:.9">Ordenar por <select data-sort="${k}" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line,#8aa);background:transparent;color:inherit;font:inherit">${SORTSETS[k].map(o=>`<option value="${o}"${o===sortGet(k)?" selected":""}>${SORTOPT[o]}</option>`).join("")}</select></label></div>`;
-document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-sort]");if(!el)return;const k=el.dataset.sort;try{localStorage.setItem("sort_"+k,el.value)}catch(_){}
+document.addEventListener("change",e=>{const el=e.target.closest&&e.target.closest("[data-sort]");if(!el)return;const k=el.dataset.sort;try{localStorage.setItem("sort2_"+k,el.value)}catch(_){}
   ({aut:()=>autTable(),tl:()=>tlTable(),qua:()=>{QF.page=0;quaTable()},bug:()=>{BF.page=0;bugTable()}})[k]()});
 const fmtProc=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.length>4?d.slice(0,4)+"-"+d.slice(4):d};
 const cnpjMask=()=>{const pp=$("#qProc");if(pp){pp.inputMode="numeric";pp.maxLength=9;pp.addEventListener("input",()=>{pp.value=fmtProc(pp.value)})}const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
