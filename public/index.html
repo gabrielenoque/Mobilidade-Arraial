@@ -749,7 +749,7 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
   <aside class="sb" id="sb" aria-label="Menu principal">
     <div class="brand">
       <div class="emb sb-emb"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="r1" cx="60" cy="60" r="57" fill="none" stroke="#4FD9F5" stroke-width="1.6" stroke-dasharray="1.4 3.6" opacity=".85"/><g class="r2"><circle cx="60" cy="60" r="49" fill="none" stroke="#E9DCC3" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="-205.3"/><circle cx="60" cy="60" r="49" fill="none" stroke="#E3122E" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="0"/><circle cx="60" cy="60" r="49" fill="none" stroke="#1F8AE0" stroke-width="7" stroke-dasharray="103.2 204.7" stroke-dashoffset="-102.6"/></g></svg><div class="emb-c"><img class="pm-crest" alt="Brasão de Arraial do Cabo"></div><i class="emb-dot"></i></div>
-      <div class="brand-txt"><b class="ru">Mobilidade</b><span class="ru2">Urbana</span><small>Arraial do Cabo · OS</small></div>
+      <div class="brand-txt"><b class="ru">Mobilidade</b><span class="ru2">Urbana</span><small>Arraial do Cabo · OS <em id="brandV" style="font-style:normal;margin-left:6px;padding:1px 6px;border:1px solid currentColor;border-radius:99px;font-size:9px;letter-spacing:.06em;opacity:.8"></em></small></div>
     </div>
     <div class="stripe"></div>
     <nav class="nav" id="nav"></nav>
@@ -1904,7 +1904,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v61";window.APPV=APPV;
+const APPV="v62";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2446,7 +2446,7 @@ initStore();
 </script>
 
 <script>
-document.getElementById("appV").textContent="versão "+APPV;
+document.getElementById("appV").textContent="versão "+APPV;document.getElementById("brandV").textContent=APPV;
 (function(){var dp=null,st=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 (function(){if(location.protocol==="file:")return;var shown=false;
 function chk(){if(shown)return;fetch("/?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/APPV="(v\d+)"/);if(m&&window.APPV&&m[1]!==window.APPV){shown=true;var d=document.createElement("div");d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#0B2A55;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center;font:600 13px system-ui,sans-serif";d.innerHTML='<span>Nova versão disponível ('+m[1]+')</span><button style="background:#2BE4E0;color:#04121f;border:0;border-radius:8px;padding:6px 12px;font:700 13px system-ui;cursor:pointer">Atualizar agora</button>';d.querySelector("button").onclick=function(){location.reload()};document.body.appendChild(d)}}).catch(function(){})}
