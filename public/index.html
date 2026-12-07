@@ -1943,7 +1943,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v67";window.APPV=APPV;
+const APPV="v68";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2491,6 +2491,7 @@ const DOCT={
   no:{n:"Nada a Opor",lbl:"NADA A OPOR Nº",short:"Nada a Opor",man:["Nada a opor","Nada a opor, com condicionantes","Manifestação contrária (há óbice)"]}
 };
 const DOCLS={get:k=>{try{return localStorage.getItem("doc."+k)||""}catch(_){return ""}},set:(k,v)=>{try{localStorage.setItem("doc."+k,v)}catch(_){}}};
+const APPCHECK_SITE_KEY=""; /* chave do site do reCAPTCHA v3 (pública), quando o App Check for registrado */
 const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite"];
 const docSt={tipo:"pt",edit:null,busy:false,F:"Todos",q:""};
 ROUTES.splice(ROUTES.findIndex(r=>r.id==="configuracoes"),0,{id:"documentos",n:"Pareceres e Nada a Opor",ic:"os",sec:"Documentos"});
@@ -2557,7 +2558,10 @@ async function docModel(m,json){const key=m+(json?"|json":"");
   if(_gm[key])return _gm[key];
   if(!_aiMods)_aiMods=Promise.all([import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-ai.js`)]).catch(e=>{_aiMods=null;throw e});
   const [A,M]=await _aiMods;
-  const app=A.getApps().find(a=>a.name==="ia")||A.initializeApp(FBCFG,"ia");
+  let app=A.getApps().find(a=>a.name==="ia");
+  if(!app){app=A.initializeApp(FBCFG,"ia");
+    /* App Check (reCAPTCHA v3): só liga quando a chave do site estiver preenchida em APPCHECK_SITE_KEY */
+    if(APPCHECK_SITE_KEY){const C=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app-check.js`);C.initializeAppCheck(app,{provider:new C.ReCaptchaV3Provider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true})}}
   const ai=M.getAI(app,{backend:new M.GoogleAIBackend()});
   return _gm[key]=json?M.getGenerativeModel(ai,{model:m,generationConfig:{temperature:.1,maxOutputTokens:2048,responseMimeType:"application/json"}})
     :M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:4096}});
@@ -2566,7 +2570,8 @@ function docErr(e,all){
   const raw=x=>{if(!x)return "";const c=x.code||x.status||(x.customErrorData&&x.customErrorData.status)||"";return (c?"["+c+"] ":"")+String(x.message||x).slice(0,400)};
   const s=raw(e),A=(all&&all.length?all:[e]).map(raw).join(" | ");
   let h;
-  if(/\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded/i.test(A))h="O Google recusou por limite de uso (cota) do Gemini.";
+  if(/App Check/i.test(A))h="O Firebase está exigindo App Check no AI Logic e o app ainda não está registrado nele. Desligue a exigência no console (App Check › APIs › Firebase AI Logic › Não aplicar) ou registre o app com reCAPTCHA.";
+  else if(/\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded/i.test(A))h="O Google recusou por limite de uso (cota) do Gemini.";
   else if(/\b40[13]\b|PERMISSION_DENIED|API.?key|has not been used|SERVICE_DISABLED|is disabled|are blocked|referer/i.test(A))h="O Google recusou a chamada ao Gemini por permissão. Confira no console do Firebase, em AI Logic, se a Gemini Developer API está ativada, e se a chave de API do app não tem restrição que bloqueie o Firebase AI Logic.";
   else if(/\b404\b|NOT_FOUND|is not found|not supported for/i.test(A))h="Modelo do Gemini não encontrado.";
   else if(/Failed to fetch|NetworkError|dynamically imported|Load failed/i.test(A))h="Sem conexão com o Gemini. Verifique a internet e tente de novo.";
