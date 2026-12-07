@@ -1049,7 +1049,7 @@ function route(quiet){
   renderNav(id); $("#crumbTitle").textContent=r.n; $("#crumbSec").textContent=r.sec;
   const v=$("#view"); v.classList.remove("enter"); if(!quiet){void v.offsetWidth; v.classList.add("enter")}
   /* Crédito fixo — não alterar sem pedido explícito de Gabriel Enoque */
-  v.innerHTML=VIEWS[id]()+`<div class="foot">Gestão Urbana OS · Criado por: Gabriel Enoque e Gabriel Veiga</div>`;
+  v.innerHTML=VIEWS[id]()+`<div class="foot">Gestão Urbana OS</div>`;
   bindHover(v); if(VIEWS[id].after) VIEWS[id].after(v);
   if(!quiet) closeAll();
   document.title=(id==="dashboard"?"":r.n+" · ")+"Gestão Urbana OS";
@@ -1945,7 +1945,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v75";window.APPV=APPV;
+const APPV="v76";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
