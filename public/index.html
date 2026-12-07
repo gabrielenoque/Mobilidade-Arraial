@@ -1904,7 +1904,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v60";window.APPV=APPV;
+const APPV="v61";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2106,7 +2106,8 @@ paintTheme();
 window.addEventListener("hashchange",()=>route());
 
 const fmtCnpj=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,14);let o=d.slice(0,2);if(d.length>2)o+="."+d.slice(2,5);if(d.length>5)o+="."+d.slice(5,8);if(d.length>8)o+="/"+d.slice(8,12);if(d.length>12)o+="-"+d.slice(12);return o};
-const cnpjMask=()=>{const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
+const fmtProc=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.length>4?d.slice(0,4)+"-"+d.slice(4):d};
+const cnpjMask=()=>{const pp=$("#qProc");if(pp){pp.inputMode="numeric";pp.maxLength=9;pp.addEventListener("input",()=>{pp.value=fmtProc(pp.value)})}const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
 /* ===== Autorização de Quadriciclo: um QR de identificação por processo ===== */
 const QUA=[]; let quaSel=null, quaEdit=null;
 const QF={q:"",st:"Todos",page:0,cur:[]};
@@ -2114,7 +2115,7 @@ const QSTAT=["Completo","Incompleto","Cancelado"], QDOC=[["apolices","Apólices"
 const quaOk=v=>String(v||"").trim().toLowerCase()==="ok";
 const quaKey=p=>String(p).replace(/[^A-Za-z0-9_-]/g,"-");
 function quaDraft(){const f=id=>$(id)?$(id).value:"";const p=f("#qProc").trim();
-  return {proc:p,num:p,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:f("#qCad").trim(),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),placa:"",code:quaDraft.code||(quaDraft.code=autCode("QD")),emitida:Date.now(),draft:true}}
+  return {proc:p,num:p,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:fmtCnpj(f("#qCad")),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),placa:"",code:quaDraft.code||(quaDraft.code=autCode("QD")),emitida:Date.now(),draft:true}}
 const snapQua=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.revogada?"Revogada":a.obs,"Apólices":a.apolices,"Certificados":a.certificados,"Regularidade fiscal":a.regfiscal,"DANF-E":a.danfe,"Código QR":a.code});
 const diffQua=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 VIEWS.quadriciclo=function(){
@@ -2148,7 +2149,7 @@ function quaTable(){
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
   document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:QUA.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
-  const qRow=a=>`<tr data-qua="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur||"sem CADASTUR")}</div></td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
+  const qRow=a=>`<tr data-qua="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div></td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
   const rl=QUA.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
   const rr=$("#quaRevRows");if(rr){$("#quaRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
   el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(QF.page*per,QF.page*per+per).map(qRow).join("")}</tbody></table></div>
@@ -2161,7 +2162,7 @@ function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(
 function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
 function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;quaSel=null;quaDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
+  $("#qProc").value=fmtProc(a.proc)||a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
   const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
   if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
   quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2279,7 +2280,7 @@ const BSTAT=["Completo","Incompleto"];
 const bugOk=v=>String(v||"").trim().toLowerCase()==="ok";
 const bugKey=p=>String(p).replace(/[^A-Za-z0-9_-]/g,"-");
 function bugDraft(){const f=id=>$(id)?$(id).value:"";const p=f("#qProc").trim();
-  return {proc:p,num:p,buggy:true,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:f("#qCad").trim(),placa:"",code:bugDraft.code||(bugDraft.code=autCode("BG")),emitida:Date.now(),draft:true}}
+  return {proc:p,num:p,buggy:true,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:fmtCnpj(f("#qCad")),placa:"",code:bugDraft.code||(bugDraft.code=autCode("BG")),emitida:Date.now(),draft:true}}
 const snapBug=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.revogada?"Revogada":a.obs,"Código QR":a.code});
 const diffBug=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 VIEWS.buggy=function(){
@@ -2312,7 +2313,7 @@ function bugTable(){
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));BF.page=Math.min(BF.page,pages-1);
   document.querySelectorAll("#bugChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===BF.st);c.querySelector("b").textContent=k==="Todos"?BUG.length:BUG.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${bugOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
-  const qRow=a=>`<tr data-bug="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur||"sem CADASTUR")}</div></td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-buggyat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-buggyv="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-bugprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-bugedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-bugpdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-bugdel="${esc(a.proc)}">Excluir</button></td></tr>`;
+  const qRow=a=>`<tr data-bug="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div></td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-buggyat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-buggyv="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-bugprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-bugedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-bugpdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-bugdel="${esc(a.proc)}">Excluir</button></td></tr>`;
   const rl=BUG.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
   const rr=$("#bugRevRows");if(rr){$("#bugRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
   el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(BF.page*per,BF.page*per+per).map(qRow).join("")}</tbody></table></div>
@@ -2325,7 +2326,7 @@ function bugPreview(){const a=bugSel?BUG.find(x=>x.proc===bugSel):bugDraft();if(
 function bugFormReset(){const f=$("#bugForm");if(!f)return;bugEdit=null;f.reset();$("#qProc").readOnly=false;bugDraft.code=autCode("BG");$("#qCode").value=bugDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#bugEditCancel");if(c)c.remove();$("#bugFormT").textContent="Novo processo"}
 function bugEditOn(p){const a=BUG.find(x=>x.proc===p);if(!a)return;bugEdit=p;bugSel=null;bugDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qCode").value=a.code;
+  $("#qProc").value=fmtProc(a.proc)||a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qCode").value=a.code;
   const b=$("#bugForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#bugFormT").textContent="Editando processo";
   if(!$("#bugEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="bugEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{bugFormReset();bugPreview()};b.after(c)}
   bugPreview();$("#bugForm").scrollIntoView({behavior:"smooth",block:"center"})}
