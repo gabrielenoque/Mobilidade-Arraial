@@ -2040,7 +2040,7 @@ function bkSpace(){
   const el=$("#bkSpace");if(!el)return;
   const sz=a=>{let n=0;for(const x of a){try{n+=new Blob([JSON.stringify(x)]).size}catch(_){n+=JSON.stringify(x).length}n+=64}return n};
   const pub=AUT.length+TL.length+QUA.length+BUG.length;
-  const cols=[["Ordens de serviço",OS.length,sz(OS)],["Autorizações do Pontal",AUT.length,sz(AUT)],["Trânsito Livre",TL.length,sz(TL)],["Quadriciclo",QUA.length,sz(QUA)],["Buggy",BUG.length,sz(BUG)],["Consulta pública (QR)",pub,pub*420],["Log de atividades",LOG.length,sz(LOG)],["Usuários",SESS.users.length,sz(SESS.users)]];
+  const cols=[["Ordens de serviço",OS.length,sz(OS)],["Autorizações do Pontal",AUT.length,sz(AUT)],["Trânsito Livre",TL.length,sz(TL)],["Quadriciclo",QUA.length,sz(QUA)],["Buggy",BUG.length,sz(BUG)],["Pareceres e Nada a Opor",DOCS.length,sz(DOCS)],["Consulta pública (QR)",pub,pub*420],["Log de atividades",LOG.length,sz(LOG)],["Usuários",SESS.users.length,sz(SESS.users)]];
   const raw=cols.reduce((a,c)=>a+c[2],0),est=Math.round(raw*1.6),LIM=1024*1024*1024,pct=est/LIM*100;
   const fm=b=>b<1048576?(b/1024).toFixed(0)+" KB":b<1073741824?(b/1048576).toFixed(1)+" MB":(b/1073741824).toFixed(2)+" GB";
   const lv=pct>=95?"crit":pct>=80?"warn":"ok",col=lv==="crit"?"#E0262E":lv==="warn"?"#F59E0B":"#16A34A";
