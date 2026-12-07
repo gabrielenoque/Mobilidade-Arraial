@@ -1944,7 +1944,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v70";window.APPV=APPV;
+const APPV="v71";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2036,7 +2036,22 @@ function logTable(){
     :`<div class="empty">${LOG.length?"Nenhum registro com esse filtro.":"Nenhuma atividade registrada ainda. Logins, OS e autorizações aparecem aqui assim que acontecerem."}</div>`;
   const pv=$("#lgPrev"),nx=$("#lgNext"); if(pv){pv.onclick=()=>{LF.page--;logTable()};nx.onclick=()=>{LF.page++;logTable()}}
 }
+function bkSpace(){
+  const el=$("#bkSpace");if(!el)return;
+  const sz=a=>{let n=0;for(const x of a){try{n+=new Blob([JSON.stringify(x)]).size}catch(_){n+=JSON.stringify(x).length}n+=64}return n};
+  const pub=AUT.length+TL.length+QUA.length+BUG.length;
+  const cols=[["Ordens de serviço",OS.length,sz(OS)],["Autorizações do Pontal",AUT.length,sz(AUT)],["Trânsito Livre",TL.length,sz(TL)],["Quadriciclo",QUA.length,sz(QUA)],["Buggy",BUG.length,sz(BUG)],["Consulta pública (QR)",pub,pub*420],["Log de atividades",LOG.length,sz(LOG)],["Usuários",SESS.users.length,sz(SESS.users)]];
+  const raw=cols.reduce((a,c)=>a+c[2],0),est=Math.round(raw*1.6),LIM=1024*1024*1024,pct=est/LIM*100;
+  const fm=b=>b<1048576?(b/1024).toFixed(0)+" KB":b<1073741824?(b/1048576).toFixed(1)+" MB":(b/1073741824).toFixed(2)+" GB";
+  const lv=pct>=95?"crit":pct>=80?"warn":"ok",col=lv==="crit"?"#E0262E":lv==="warn"?"#F59E0B":"#16A34A";
+  const msg=lv==="crit"?"Espaço quase esgotado. Baixe o backup e apague registros antigos, ou migre para o plano pago (Blaze).":lv==="warn"?"Atenção: o uso passou de 80% do limite grátis. Baixe um backup e planeje limpar registros antigos.":"Espaço em dia. Sem risco de chegar ao limite grátis tão cedo.";
+  el.innerHTML=`<div class="card-h"><div><h2>Espaço do banco de dados</h2><p>Estimativa do uso em relação ao limite grátis de 1 GB do plano Spark</p></div><span class="pill ${lv==="ok"?"p-ok":lv==="warn"?"p-agu":"p-crit"}">${pct<0.01?"<0,01":pct.toFixed(2).replace(".",",")}% usado</span></div>
+   <div style="height:12px;border-radius:99px;background:rgba(127,155,194,.22);overflow:hidden;margin:6px 0 8px"><div style="height:100%;width:${Math.max(.6,Math.min(100,pct)).toFixed(2)}%;background:${col};border-radius:99px"></div></div>
+   <div style="display:flex;justify-content:space-between;font-size:12.5px;gap:10px;flex-wrap:wrap"><span><b>${fm(est)}</b> estimados de <b>1 GB</b></span><span style="color:${col};font-weight:700">${msg}</span></div>
+   <details style="margin-top:8px;font-size:12.5px"><summary style="cursor:pointer;opacity:.8">Ver por coleção</summary><div class="tbl-wrap" style="box-shadow:none;margin-top:6px"><table><thead><tr><th>Coleção</th><th>Registros</th><th>Tamanho aprox.</th></tr></thead><tbody>${cols.map(c=>`<tr><td>${c[0]}</td><td class="num">${nf(c[1])}</td><td class="num">${fm(c[2])}</td></tr>`).join("")}</tbody></table></div>
+   <p style="opacity:.7;margin-top:6px">É uma estimativa calculada no próprio app: soma o tamanho dos registros e acrescenta cerca de 60% para índices. O valor exato está em Firebase Console, Firestore, Uso.</p></details>`}
 function backupStats(){
+  bkSpace();
   const el=$("#bkStats"); if(!el) return;
   el.innerHTML=mini("Ordens de serviço",nf(OS.length),"registradas no banco")+mini("Autorizações",nf(AUT.length+TL.length),AUT.filter(autIsValid).length+" Pontal · "+TL.filter(autIsValid).length+" Trânsito Livre válidas")+(isOwner()?mini("Registros no log",nf(LOG.length),LOG[0]?"último "+ago(new Date(LOG[0].t)):"nenhum ainda"):"")+mini("Usuários",nf(SESS.users.length||1),SESS.offline?"modo local":"com acesso ao sistema");
 }
@@ -2044,6 +2059,7 @@ VIEWS.backup=function(){
   if(!isOwner())return `<div class="grid"><section class="card s12"><div class="card-h"><div><h2>Acesso restrito</h2><p>Backup e log de atividades são exclusivos do administrador principal da Secretaria.</p></div></div></section></div>`;
   return `<div class="stat-row" id="bkStats"></div>
   <div class="grid">
+   <section class="card s12" id="bkSpace"></section>
    <section class="card s12" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between"><div class="card-h" style="flex:1 1 320px"><div><h2>Backup manual</h2><p>Baixa um arquivo com todas as OS, autorizações, usuários e o log.</p>
      <p style="margin-top:4px">O arquivo sai em JSON para guardar no computador da Secretaria. As senhas não entram no arquivo.</p></div></div>
      <button class="btn pri" id="bkgo" style="justify-content:center">${I(IC.dl)}Baixar backup agora</button></section>
