@@ -1904,7 +1904,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v59";window.APPV=APPV;
+const APPV="v60";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2161,7 +2161,7 @@ function quaPreview(){const a=quaSel?QUA.find(x=>x.proc===quaSel):quaDraft();if(
 function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
 function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;quaSel=null;quaDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
+  $("#qProc").value=a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
   const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
   if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
   quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2245,8 +2245,9 @@ VIEWS.quadriciclo.after=function(v){
   f.addEventListener("submit",e=>{e.preventDefault();const a=quaDraft();
     if(!a.proc||!a.nome){toast("Informe o processo e o requerente");return}
     if(quaEdit){const o=QUA.find(x=>x.proc===quaEdit);if(!o){quaFormReset();return}
-      const antes={...o};Object.assign(o,{nome:a.nome,obs:a.obs,cadastur:a.cadastur,apolices:a.apolices,certificados:a.certificados,regfiscal:a.regfiscal,danfe:a.danfe,editadoPor:SESS.me.email,editadoEm:Date.now()});
-      dbSet("qua",quaKey(o.proc),o);{const df=diffQua(antes,o);logAct("Quadriciclo","Editou processo",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapQua(o)})}
+      if(a.proc!==o.proc&&QUA.some(x=>x.proc===a.proc)){toast("O processo "+a.proc+" já está cadastrado");return}
+      const antes={...o},oldKey=quaKey(o.proc);Object.assign(o,{proc:a.proc,num:a.proc,nome:a.nome,obs:a.obs,cadastur:a.cadastur,apolices:a.apolices,certificados:a.certificados,regfiscal:a.regfiscal,danfe:a.danfe,editadoPor:SESS.me.email,editadoEm:Date.now()});
+      if(quaKey(o.proc)!==oldKey)dbDel("qua",oldKey);dbSet("qua",quaKey(o.proc),o);{const df=diffQua(antes,o);logAct("Quadriciclo","Editou processo",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapQua(o)})}
       const n=o.proc;quaFormReset();quaSel=n;quaTable();quaPreview();toast("Processo "+n+" atualizado");return}
     if(QUA.some(x=>x.proc===a.proc)){toast("O processo "+a.proc+" já está cadastrado");return}
     delete a.draft;a.criadoPor=SESS.me.email;a.criadoNome=SESS.me.nome;QUA.unshift(a);dbSet("qua",quaKey(a.proc),a);
@@ -2324,7 +2325,7 @@ function bugPreview(){const a=bugSel?BUG.find(x=>x.proc===bugSel):bugDraft();if(
 function bugFormReset(){const f=$("#bugForm");if(!f)return;bugEdit=null;f.reset();$("#qProc").readOnly=false;bugDraft.code=autCode("BG");$("#qCode").value=bugDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#bugEditCancel");if(c)c.remove();$("#bugFormT").textContent="Novo processo"}
 function bugEditOn(p){const a=BUG.find(x=>x.proc===p);if(!a)return;bugEdit=p;bugSel=null;bugDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qCode").value=a.code;
+  $("#qProc").value=a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qCode").value=a.code;
   const b=$("#bugForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#bugFormT").textContent="Editando processo";
   if(!$("#bugEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="bugEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{bugFormReset();bugPreview()};b.after(c)}
   bugPreview();$("#bugForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2412,8 +2413,9 @@ VIEWS.buggy.after=function(v){
   f.addEventListener("submit",e=>{e.preventDefault();const a=bugDraft();
     if(!a.proc||!a.nome){toast("Informe o processo e o requerente");return}
     if(bugEdit){const o=BUG.find(x=>x.proc===bugEdit);if(!o){bugFormReset();return}
-      const antes={...o};Object.assign(o,{nome:a.nome,obs:a.obs,cadastur:a.cadastur,editadoPor:SESS.me.email,editadoEm:Date.now()});
-      dbSet("bug",bugKey(o.proc),o);{const df=diffBug(antes,o);logAct("Buggy","Editou processo",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapBug(o)})}
+      if(a.proc!==o.proc&&BUG.some(x=>x.proc===a.proc)){toast("O processo "+a.proc+" já está cadastrado");return}
+      const antes={...o},oldKey=bugKey(o.proc);Object.assign(o,{proc:a.proc,num:a.proc,nome:a.nome,obs:a.obs,cadastur:a.cadastur,editadoPor:SESS.me.email,editadoEm:Date.now()});
+      if(bugKey(o.proc)!==oldKey)dbDel("bug",oldKey);dbSet("bug",bugKey(o.proc),o);{const df=diffBug(antes,o);logAct("Buggy","Editou processo",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapBug(o)})}
       const n=o.proc;bugFormReset();bugSel=n;bugTable();bugPreview();toast("Processo "+n+" atualizado");return}
     if(BUG.some(x=>x.proc===a.proc)){toast("O processo "+a.proc+" já está cadastrado");return}
     delete a.draft;a.criadoPor=SESS.me.email;a.criadoNome=SESS.me.nome;BUG.unshift(a);dbSet("bug",bugKey(a.proc),a);
