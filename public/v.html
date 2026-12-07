@@ -44,14 +44,15 @@ async function check(code){
     if(r.status===404){show("bad","✕","NÃO RECONHECIDA","Este código não existe no sistema. O documento pode ser falso.",`<div class="foot">Código consultado: <b>${esc(code)}</b></div>`);return}
     if(!r.ok)throw new Error(r.status);
     const a=val((await r.json()).fields||{}),t=hoje();
-    if(a.tipo==="qua"){
+    if(a.tipo==="qua"||a.tipo==="bug"){
+      const tn=a.tipo==="bug"?"Buggy":"Quadriciclo";
       let c2,i2,s2,m2;
       if(a.excluida||a.situacao==="Cancelado"){c2="bad";i2="✕";s2="CANCELADO";m2="Este processo foi cancelado pela Prefeitura."}
-      else if(a.revogada){c2="bad";i2="✕";s2="REVOGADA";m2="Esta autorização de quadriciclo foi revogada e não vale mais."}
-      else if(a.situacao==="Completo"){c2="ok";i2="✓";s2="DOCUMENTAÇÃO COMPLETA";m2="Processo de quadriciclo com a documentação completa."}
+      else if(a.revogada){c2="bad";i2="✕";s2="REVOGADA";m2="Esta autorização de "+tn.toLowerCase()+" foi revogada e não vale mais."}
+      else if(a.situacao==="Completo"){c2="ok";i2="✓";s2="DOCUMENTAÇÃO COMPLETA";m2="Processo de "+tn.toLowerCase()+" com a documentação completa."}
       else{c2="warn";i2="!";s2="DOCUMENTAÇÃO INCOMPLETA";m2="Este processo ainda tem documentos pendentes."}
       const up2=a.atualizado?new Date(a.atualizado).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):"";
-      show(c2,i2,s2,m2,`<dl><div class="r"><dt>Tipo</dt><dd>Processo de Quadriciclo</dd></div><div class="r"><dt>Processo</dt><dd>${esc(a.num)}</dd></div><div class="r"><dt>Requerente</dt><dd>${esc(a.requerente||"—")}</dd></div></dl><div class="foot">Confira se o requerente é o mesmo do documento.<div class="upd">Código ${esc(code)}${up2?" · atualizado em "+esc(up2):""}</div></div>`);return}
+      show(c2,i2,s2,m2,`<dl><div class="r"><dt>Tipo</dt><dd>Processo de ${tn}</dd></div><div class="r"><dt>Processo</dt><dd>${esc(a.num)}</dd></div><div class="r"><dt>Requerente</dt><dd>${esc(a.requerente||"—")}</dd></div></dl><div class="foot">Confira se o requerente é o mesmo do documento.<div class="upd">Código ${esc(code)}${up2?" · atualizado em "+esc(up2):""}</div></div>`);return}
     const tipo=a.tipo==="tl"?"Trânsito Livre":"Acesso ao Pontal";
     let cls,ic,st,msg;
     if(a.excluida){cls="bad";ic="✕";st="CANCELADA";msg="Esta autorização foi cancelada pela Prefeitura."}
