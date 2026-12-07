@@ -1934,6 +1934,7 @@ function subscribe(){
   SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1!==autNext&&!autSel){autNext=mx+1;const n=$("#aNum");if(n)n.value=autNext}else if(mx+1>autNext)autNext=mx+1;refreshData();fbAuto()},()=>{}));
   SUBS.push(db.collection("bug").onSnapshot(s=>{BUG.length=0;s.docs.forEach(d=>BUG.push(structuredClone(d.data())));refreshData();fbAuto()},()=>{}));
   SUBS.push(db.collection("qua").onSnapshot(s=>{QUA.length=0;s.docs.forEach(d=>QUA.push(structuredClone(d.data())));refreshData();fbAuto()},()=>{}));
+  SUBS.push(db.doc("config/documentos").onSnapshot(s=>{const c=s.exists&&s.data()||{};DOCCFG.pt=c.pt||"";DOCCFG.no=c.no||"";docDicasShow()},()=>{}));
   SUBS.push(db.collection("doc").onSnapshot(s=>{DOCS.length=0;s.docs.forEach(d=>DOCS.push(structuredClone(d.data())));refreshData()},()=>{}));
   SUBS.push(db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData();fbAuto()},()=>{}));
   SUBS.push(db.doc("config/geral").onSnapshot(s=>{if(s.exists)Object.assign(AUTCFG,s.data())},()=>{}));
@@ -1943,7 +1944,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v69";window.APPV=APPV;
+const APPV="v70";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2493,6 +2494,7 @@ const DOCT={
 const DOCLS={get:k=>{try{return localStorage.getItem("doc."+k)||""}catch(_){return ""}},set:(k,v)=>{try{localStorage.setItem("doc."+k,v)}catch(_){}}};
 const APPCHECK_SITE_KEY=""; /* chave do site do reCAPTCHA v3 (pública), quando o App Check for registrado */
 const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-4-hydrogen"];
+const DOCCFG={pt:"",no:""};
 const docSt={tipo:"pt",edit:null,busy:false,F:"Todos",q:""};
 ROUTES.splice(ROUTES.findIndex(r=>r.id==="configuracoes"),0,{id:"documentos",n:"Pareceres e Nada a Opor",ic:"os",sec:"Documentos"});
 NIC.documentos='<path d="M13.2 2.8H6.5a2 2 0 0 0-2 2v14.4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9.1z"/><path d="M13.2 2.8v6.3h6.3"/><path class="n-ln n1" d="M8 13h7"/><path class="n-ln n2" d="M8 16.5h8"/><path class="n-ln n3" d="M8 19.4h4.5"/><path class="n-spk" d="M19.2.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" stroke="none"/>';
@@ -2533,7 +2535,8 @@ function docPrompt(d){
   const f=(k,v)=>{if(String(v||"").trim())L.push(k+": "+String(v).trim())};
   f("Assunto",d.ass);f("Origem do pedido",d.orig);f("Local",d.local);f("Interessado",d.inter);f("Processo",d.proc);
   f("O que foi pedido e os fatos",d.fatos);if(String(d.sol||"").trim())L.push("TEXTO DA SOLICITAÇÃO (colado pelo servidor; é a fonte principal dos fatos):\n"+String(d.sol).trim().slice(0,30000));f("Manifestação da Secretaria",d.man);f("Condicionantes e recomendações",d.cond);f("Encaminhar o processo para",d.enc);
-  const dados="DADOS DO CASO\n"+(L.join("\n")||"(nenhum dado informado)");
+  const dicas=String(DOCCFG[d.tipo]||"").trim();
+  const dados=(dicas?"DICAS PERMANENTES DA SECRETARIA PARA ESTE TIPO DE DOCUMENTO (siga sempre, salvo se o pedido adicional do servidor disser o contrário):\n"+dicas.split("\n").map(x=>"- "+x).join("\n")+"\n\n":"")+"DADOS DO CASO\n"+(L.join("\n")||"(nenhum dado informado)");
   const extra=d.extra.trim()?"\n\nPEDIDO ADICIONAL DO SERVIDOR: "+d.extra.trim():"";
   if(d.tipo==="pt") return `Redija o corpo de um PARECER TÉCNICO, seguindo exatamente a estrutura, o tom e a extensão dos exemplos reais abaixo.
 Estrutura: "I. RELATÓRIO" (1 parágrafo, começando por "O presente Parecer Técnico tem por objeto a análise..."), "II. FUNDAMENTAÇÃO" (2 a 3 parágrafos; use "Considerando..." quando couber) e "III. CONCLUSÃO" (começando por "Diante do exposto, esta Secretaria de Mobilidade Urbana manifesta-se **FAVORAVELMENTE**", "**FAVORAVELMENTE, com condicionantes,**" ou "**DESFAVORAVELMENTE**", conforme a manifestação informada). Condicionantes e recomendações entram na conclusão, em parágrafo começando por "Recomenda-se" ou como itens "a)", "b)", um por linha. Se houver órgão para encaminhar, termine com a linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
@@ -2672,9 +2675,14 @@ VIEWS.documentos=function(){
     <form class="aut-form" id="docForm" autocomplete="off">
       <label class="full">Texto da solicitação<textarea id="dSol" rows="9" placeholder="Cole aqui o texto do requerimento, ofício, indicação ou denúncia. Ou use Importar arquivo acima."></textarea></label>
       <label class="full">Manifestação<select id="dMan"></select></label>
-      <label class="full">Orientações para o Gemini (opcional)<input id="dExtra" placeholder="Ex.: exigir cones e agentes de trânsito, encaminhar à Segurança Pública, texto mais curto"></label>
+      <label class="full">Orientações para este documento (opcional)<input id="dExtra" placeholder="Ex.: exigir cones e agentes de trânsito, encaminhar à Segurança Pública, texto mais curto"></label>
+      <div class="full" style="margin-top:-4px"><button class="btn sm" type="button" id="dExtraSave">${I(IC.plus)}Guardar esta orientação nas dicas permanentes</button></div>
       <button class="btn pri full doc-gen" type="submit" id="dGen">${SPARK}<span>Redigir com Gemini</span></button>
       <div class="full t2" id="dMsg" style="font-size:12.5px;line-height:1.45"></div>
+      <details class="full doc-more" id="dDicasBox"><summary>Dicas permanentes · <span id="dDicasT">Parecer Técnico</span> <span class="t2" id="dDicasN"></span></summary>
+        <div style="display:grid;gap:8px;margin-top:10px"><div class="t2" style="font-size:12px;line-height:1.45">O Gemini segue estas dicas em todos os próximos documentos deste tipo. Escreva uma dica por linha, por exemplo: "Sempre citar o apoio da Guarda Municipal em eventos" ou "Não usar a palavra outrossim".</div>
+        <textarea id="dDicas" rows="6" placeholder="Uma dica por linha"></textarea>
+        <div><button class="btn sm pri" type="button" id="dDicasSave">${I(IC.check)}Salvar dicas</button></div></div></details>
       <details class="full doc-more" id="dMore"><summary>Cabeçalho do PDF e do Word <span class="t2">(o Gemini preenche pela solicitação)</span></summary>
         <div class="aut-form" style="margin-top:12px">
         <label>Número<input id="dNum" inputmode="numeric" placeholder="Ex.: 50"></label>
@@ -2696,11 +2704,19 @@ VIEWS.documentos=function(){
       <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="docQ" placeholder="Buscar nº, processo, assunto ou interessado" value="${esc(docSt.q)}" style="width:100%"></label></div>
     <div id="docRows"></div></section></div>`;
 };
-function docSetTipo(t,keep){docSt.tipo=t;document.querySelectorAll("#docTipo .chip").forEach(c=>c.classList.toggle("on",c.dataset.t===t));
+function docSetTipo(t,keep){docSt.tipo=t;const dt=$("#dDicas");if(dt)delete dt.dataset.dirty;setTimeout(docDicasShow);document.querySelectorAll("#docTipo .chip").forEach(c=>c.classList.toggle("on",c.dataset.t===t));
   const m=$("#dMan");if(m){const cur=m.value;m.innerHTML=DOCT[t].man.map(x=>`<option>${x}</option>`).join("");if(keep&&DOCT[t].man.includes(cur))m.value=cur}
   if(!keep){$("#dSuf").value=DOCLS.get("suf."+t)||docSufDef(t);if(!docSt.edit)$("#dNum").value=docNext(t);
     const i=$("#dInt");if(!docSt.edit&&(!i.value||i.value==="SECRETARIA MUNICIPAL DE MOBILIDADE URBANA"))i.value=t==="pt"?"SECRETARIA MUNICIPAL DE MOBILIDADE URBANA":""}
   docRenderSoon()}
+function docDicasShow(){const t=$("#dDicas");if(!t)return;const T=DOCT[docSt.tipo];$("#dDicasT").textContent=T.n;
+  const n=DOCCFG[docSt.tipo].split("\n").filter(x=>x.trim()).length;$("#dDicasN").textContent=n?"("+n+(n===1?" dica salva)":" dicas salvas)"):"(nenhuma ainda)";
+  if(document.activeElement!==t&&!t.dataset.dirty)t.value=DOCCFG[docSt.tipo]}
+function docDicasSave(txt,msg){if(!isAdmin()){toast("Só administradores podem alterar as dicas permanentes");return}
+  DOCCFG[docSt.tipo]=String(txt).split("\n").map(x=>x.trim()).filter(Boolean).join("\n");
+  dbSet("config","documentos",{pt:DOCCFG.pt,no:DOCCFG.no,atualizado:Date.now(),por:(SESS.me&&SESS.me.nome)||""});
+  const t=$("#dDicas");if(t){delete t.dataset.dirty;t.value=DOCCFG[docSt.tipo]}docDicasShow();toast(msg||"Dicas salvas");
+  logAct("Documentos","Alterou dicas permanentes",DOCT[docSt.tipo].n,"")}
 function docMsg(h,bad){const m=$("#dMsg");if(m){m.innerHTML=h;m.style.color=bad?"var(--crit)":""}}
 function docReset(){docSt.edit=null;docFileClear();const f=$("#docForm");if(!f)return;f.reset();$("#dTexto").value="";
   $("#dSig").value=DOCLS.get("sig")||(SESS.me&&SESS.me.nome)||"";$("#dCargo").value=DOCLS.get("cargo");$("#dIdf").value=DOCLS.get("idf");$("#dModel").value=DOCLS.get("model")||DOC_MODELS[0];
@@ -2887,6 +2903,12 @@ VIEWS.documentos.after=function(v){
   $("#docForm").onsubmit=e=>{e.preventDefault();docGen()};
   $("#docTipo").onclick=e=>{const c=e.target.closest("[data-t]");if(c&&c.dataset.t!==docSt.tipo)docSetTipo(c.dataset.t)};
   $("#dSave").onclick=docSave;$("#dCopy").onclick=docCopy;$("#dPdf").onclick=e=>docPDF(docData(),e.currentTarget);$("#dWord").onclick=e=>docWord(docData(),e.currentTarget);
+  $("#dDicas").addEventListener("input",e=>{e.target.dataset.dirty="1"});
+  $("#dDicasSave").onclick=()=>docDicasSave($("#dDicas").value);
+  $("#dExtraSave").onclick=()=>{const x=$("#dExtra").value.trim();if(!x){toast("Escreva a orientação primeiro");return}
+    const cur=DOCCFG[docSt.tipo];if(cur.split("\n").includes(x)){toast("Essa dica já está salva");return}
+    docDicasSave((cur?cur+"\n":"")+x,"Guardada nas dicas de "+DOCT[docSt.tipo].n)};
+  docDicasShow();
   $("#dImpBtn").onclick=()=>{if(docSt.file){docFileClear();return}$("#dFile").click()};
   $("#dFile").onchange=e=>{const fl=e.target.files[0];e.target.value="";if(fl)docImport(fl)};
   $("#dNew").onclick=()=>{docReset();docTable();$("#docForm").scrollIntoView({behavior:"smooth",block:"start"})};
