@@ -1896,7 +1896,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v47";window.APPV=APPV;
+const APPV="v48";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2264,13 +2264,13 @@ VIEWS.quadriciclo.after=function(v){
 /* ===== Licença de Buggy: um QR de identificação por processo ===== */
 const BUG=[]; let bugSel=null, bugEdit=null;
 const BF={q:"",st:"Todos",page:0,cur:[]};
-const BSTAT=["Completo","Incompleto","Cancelado"], BDOC=[["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Reg. fiscal"],["danfe","DANF-E"]];
+const BSTAT=["Completo","Incompleto"];
 const bugOk=v=>String(v||"").trim().toLowerCase()==="ok";
 const bugKey=p=>String(p).replace(/[^A-Za-z0-9_-]/g,"-");
 function bugDraft(){const f=id=>$(id)?$(id).value:"";const p=f("#qProc").trim();
-  return {proc:p,num:p,buggy:true,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:f("#qCad").trim(),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),placa:"",code:bugDraft.code||(bugDraft.code=autCode("BG")),emitida:Date.now(),draft:true}}
-const snapBug=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.revogada?"Revogada":a.obs,"Apólices":a.apolices,"Certificados":a.certificados,"Regularidade fiscal":a.regfiscal,"DANF-E":a.danfe,"Código QR":a.code});
-const diffBug=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
+  return {proc:p,num:p,buggy:true,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:f("#qCad").trim(),placa:"",code:bugDraft.code||(bugDraft.code=autCode("BG")),emitida:Date.now(),draft:true}}
+const snapBug=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.revogada?"Revogada":a.obs,"Código QR":a.code});
+const diffBug=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 VIEWS.buggy=function(){
   const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
   return `<div class="stat-row" id="bugStats"></div><div class="grid">
@@ -2280,7 +2280,6 @@ VIEWS.buggy=function(){
       <label>Situação<select id="qObs">${opt(BSTAT)}</select></label>
       <label class="full">Requerente<input id="qNome" required placeholder="Nome completo"></label>
       <label class="full">CADASTUR (CNPJ)<input id="qCad" placeholder="00.000.000/0001-00"></label>
-      ${BDOC.map(([k,l],i)=>`<label>${l}<select id="q${["Apo","Cer","Reg","Dan"][i]}">${opt(docs)}</select></label>`).join("")}
       <label class="full">Código QR<input id="qCode" readonly></label>
       <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Cadastrar processo</button>
     </form>
@@ -2294,7 +2293,7 @@ VIEWS.buggy=function(){
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="bugRevN">0</span></div><div id="bugRevRows"></div></section></div>`;
 };
 function bugStats(){const el=$("#bugStats");if(!el)return;const c=k=>BUG.filter(a=>a.obs===k).length;
-  el.innerHTML=mini("Processos",BUG.length,"cadastrados")+mini("Completos",c("Completo"),"documentação em dia")+mini("Incompletos",c("Incompleto"),"faltam documentos")+mini("Cancelados",c("Cancelado"),"fora de análise")}
+  el.innerHTML=mini("Processos",BUG.length,"cadastrados")+mini("Completos",c("Completo"),"processo em dia")+mini("Incompletos",c("Incompleto"),"com pendências")}
 function bugTable(){
   const el=$("#bugRows");if(!el)return;
   const q=noAcc(BF.q.trim()).toLowerCase();
@@ -2302,10 +2301,10 @@ function bugTable(){
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));BF.page=Math.min(BF.page,pages-1);
   document.querySelectorAll("#bugChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===BF.st);c.querySelector("b").textContent=k==="Todos"?BUG.length:BUG.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${bugOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
-  const qRow=a=>`<tr data-bug="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur||"sem CADASTUR")}</div></td><td>${BDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-buggyat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-buggyv="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-bugprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-bugedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-bugpdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-bugdel="${esc(a.proc)}">Excluir</button></td></tr>`;
+  const qRow=a=>`<tr data-bug="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur||"sem CADASTUR")}</div></td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-buggyat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-buggyv="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-bugprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-bugedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-bugpdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-bugdel="${esc(a.proc)}">Excluir</button></td></tr>`;
   const rl=BUG.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))).sort((x,y)=>String(y.proc).localeCompare(String(x.proc),"pt-BR",{numeric:true}));
-  const rr=$("#bugRevRows");if(rr){$("#bugRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
-  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(BF.page*per,BF.page*per+per).map(qRow).join("")}</tbody></table></div>
+  const rr=$("#bugRevRows");if(rr){$("#bugRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
+  el.innerHTML=list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(BF.page*per,BF.page*per+per).map(qRow).join("")}</tbody></table></div>
     <div class="pager"><span><b class="num" style="color:var(--fg)">${nf(list.length)}</b> processos · página ${BF.page+1} de ${pages}</span><div style="display:flex;gap:6px"><button class="btn sm" id="bugPrev0" ${BF.page?"":"disabled"}>Anterior</button><button class="btn sm" id="bugNext0" ${BF.page<pages-1?"":"disabled"}>Próxima</button></div></div>`
     :`<div class="empty">${BUG.length?"Nenhum processo com esse filtro.":"Nenhum processo cadastrado ainda. Use o formulário ou importe a planilha."}</div>`;
   const pv=$("#bugPrev0"),nx=$("#bugNext0");if(pv){pv.onclick=()=>{BF.page--;bugTable()};nx.onclick=()=>{BF.page++;bugTable()}}
@@ -2315,7 +2314,7 @@ function bugPreview(){const a=bugSel?BUG.find(x=>x.proc===bugSel):bugDraft();if(
 function bugFormReset(){const f=$("#bugForm");if(!f)return;bugEdit=null;f.reset();$("#qProc").readOnly=false;bugDraft.code=autCode("BG");$("#qCode").value=bugDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#bugEditCancel");if(c)c.remove();$("#bugFormT").textContent="Novo processo"}
 function bugEditOn(p){const a=BUG.find(x=>x.proc===p);if(!a)return;bugEdit=p;bugSel=null;bugDraft.code=a.code;
-  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=a.cadastur||"";$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";$("#qCode").value=a.code;
+  $("#qProc").value=a.proc;$("#qProc").readOnly=true;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=a.cadastur||"";$("#qCode").value=a.code;
   const b=$("#bugForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#bugFormT").textContent="Editando processo";
   if(!$("#bugEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="bugEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{bugFormReset();bugPreview()};b.after(c)}
   bugPreview();$("#bugForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2378,13 +2377,13 @@ function bugImport(file){
   const go=()=>{const rd=new FileReader();rd.onload=async()=>{try{
       const wb=XLSX.read(rd.result,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
       const H=rows[0].map(h=>noAcc(String(h)).toUpperCase().replace(/[^A-Z]/g,"")),ix=n=>H.indexOf(n);
-      const c={proc:ix("PROCESSO"),nome:ix("REQUERENTE"),obs:ix("OBSERVACAO"),cad:ix("CADASTUR"),apo:ix("APOLICES"),cer:ix("CERTIFICADOS"),reg:ix("REGULARIDADEFISCAL"),dan:ix("DANFE")};
+      const c={proc:ix("PROCESSO"),nome:ix("REQUERENTE"),obs:ix("OBSERVACAO"),cad:ix("CADASTUR")};
       if(c.proc<0||c.nome<0){msg("Não encontrei as colunas PROCESSO e REQUERENTE na primeira linha.");return}
       let novos=0,ja=0;const lote=[];
       for(const r of rows.slice(1)){const p=String(r[c.proc]||"").trim();if(!p)continue;
         if(BUG.some(x=>x.proc===p)){ja++;continue}
         const obs=String(c.obs>=0?r[c.obs]:"").trim();
-        const a={proc:p,num:p,buggy:true,placa:"",nome:String(r[c.nome]||"").trim(),obs:BSTAT.find(s=>s.toLowerCase()===obs.toLowerCase())||"Incompleto",cadastur:c.cad>=0?String(r[c.cad]||"").trim():"",apolices:bnormDoc(r[c.apo]),certificados:bnormDoc(r[c.cer]),regfiscal:bnormDoc(r[c.reg]),danfe:bnormDoc(r[c.dan]),code:autCode("BG"),emitida:Date.now(),criadoPor:SESS.me.email,criadoNome:SESS.me.nome,importado:true};
+        const a={proc:p,num:p,buggy:true,placa:"",nome:String(r[c.nome]||"").trim(),obs:BSTAT.find(s=>s.toLowerCase()===obs.toLowerCase())||"Incompleto",cadastur:c.cad>=0?String(r[c.cad]||"").trim():"",code:autCode("BG"),emitida:Date.now(),criadoPor:SESS.me.email,criadoNome:SESS.me.nome,importado:true};
         lote.push(a)}
       msg("Importando "+lote.length+" processos…");
       for(const a of lote){BUG.push(a);await dbSet("bug",bugKey(a.proc),a);novos++}
@@ -2399,7 +2398,7 @@ VIEWS.buggy.after=function(v){
   f.addEventListener("submit",e=>{e.preventDefault();const a=bugDraft();
     if(!a.proc||!a.nome){toast("Informe o processo e o requerente");return}
     if(bugEdit){const o=BUG.find(x=>x.proc===bugEdit);if(!o){bugFormReset();return}
-      const antes={...o};Object.assign(o,{nome:a.nome,obs:a.obs,cadastur:a.cadastur,apolices:a.apolices,certificados:a.certificados,regfiscal:a.regfiscal,danfe:a.danfe,editadoPor:SESS.me.email,editadoEm:Date.now()});
+      const antes={...o};Object.assign(o,{nome:a.nome,obs:a.obs,cadastur:a.cadastur,editadoPor:SESS.me.email,editadoEm:Date.now()});
       dbSet("bug",bugKey(o.proc),o);{const df=diffBug(antes,o);logAct("Buggy","Editou processo",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapBug(o)})}
       const n=o.proc;bugFormReset();bugSel=n;bugTable();bugPreview();toast("Processo "+n+" atualizado");return}
     if(BUG.some(x=>x.proc===a.proc)){toast("O processo "+a.proc+" já está cadastrado");return}
