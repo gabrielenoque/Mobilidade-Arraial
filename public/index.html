@@ -1442,7 +1442,7 @@ function autSection(){
       <label>Finalidade<select id="aFin">${FINALIDADES.map(f=>`<option>${f}</option>`).join("")}</select></label>
       <label>Placa<input id="aPlaca" required placeholder="ABC1D23" maxlength="8"></label>
       <label>Veículo<input id="aVeic" placeholder="Marca e modelo"></label>
-      <label>Válido a partir de<input id="aDe" type="date" required value="${de}"></label>
+      <label>Válido a partir de<input id="aDe" type="date" required value=""></label>
       <label>Até (opcional)<input id="aAte" type="date" value=""></label>
       <label>Nº da autorização<input id="aNum" type="number" min="1" value="${autNext}"></label>
       <label>Código<input id="aCode" readonly value=""></label>
@@ -1462,7 +1462,7 @@ function autEditOn(num){const a=AUT.find(x=>x.num===num);if(!a)return;
   const b=$("#autForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";
   if(!$("#autEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="autEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=autEditOff;b.after(c)}
   $("#autMode").innerHTML=`Editando <b>${esc(num)}</b>`;autPreview();$("#autForm").scrollIntoView({behavior:"smooth",block:"center"})}
-function autEditOff(){autEdit=null;autDraft.code=null;const f=$("#autForm");if(!f)return;f.reset();$("#aDe").value=dISO(NOW);$("#aAte").value="";$("#aNum").readOnly=false;$("#aNum").value=autNext;
+function autEditOff(){autEdit=null;autDraft.code=null;const f=$("#autForm");if(!f)return;f.reset();$("#aDe").value="";$("#aAte").value="";$("#aNum").readOnly=false;$("#aNum").value=autNext;
   autDraft.code=autCode(PRAIAS[0][1]);$("#aCode").value=autDraft.code;const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#autEditCancel");if(c)c.remove();autPreview()}
 function tlEditOn(num){const a=TL.find(x=>x.num===num);if(!a)return;
   tlEdit=num;tlSel=null;tlDraft.code=a.code;
@@ -1471,7 +1471,7 @@ function tlEditOn(num){const a=TL.find(x=>x.num===num);if(!a)return;
   const b=$("#tlForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";
   if(!$("#tlEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="tlEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=tlEditOff;b.after(c)}
   $("#tlMode").innerHTML=`Editando <b>${esc(num)}</b>`;tlPreview();$("#tlForm").scrollIntoView({behavior:"smooth",block:"center"})}
-function tlEditOff(){tlEdit=null;tlDraft.code=null;const f=$("#tlForm");if(!f)return;f.reset();$("#tDe").value=dISO(new Date());$("#tAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate()));$("#tNum").readOnly=false;$("#tNum").value=tlNext;
+function tlEditOff(){tlEdit=null;tlDraft.code=null;const f=$("#tlForm");if(!f)return;f.reset();$("#tDe").value="";$("#tAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate()));$("#tNum").readOnly=false;$("#tNum").value=tlNext;
   tlDraft.code=autCode("TL");$("#tCode").value=tlDraft.code;const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#tlEditCancel");if(c)c.remove();tlPreview()}
 function autBind(v){
   const f=$("#autForm"); if(!f) return;
@@ -1487,7 +1487,7 @@ function autBind(v){
       const n=o.num;autEditOff();autSel=n;autTable();autPreview();toast("Autorização "+n+" atualizada");return}
     if(AUT.some(x=>x.num===a.num)){toast("O nº "+a.num+" já foi usado. Ajuste o número");return}
     delete a.draft; a.emitida=Date.now(); a.criadoPor=SESS.me.email; a.criadoNome=SESS.me.nome; AUT.unshift(a); dbSet("aut",autKey(a.num),a); logAct("Autorizações","Emitiu autorização",a.num,a.placa+" · "+a.nome+" · "+a.praia+" · "+a.fin+(a.ate?" · até "+dBRs(a.ate):" · sem data final"),null,{snapshot:snapAut(a)}); autSel=a.num; autDraft.code=null; autNext++;
-    f.reset(); $("#aDe").value=dISO(NOW); $("#aAte").value=""; $("#aNum").value=autNext; $("#aCode").value=(autDraft.code=autCode(PRAIAS[0][1]));
+    f.reset(); $("#aDe").value=""; $("#aAte").value=""; $("#aNum").value=autNext; $("#aCode").value=(autDraft.code=autCode(PRAIAS[0][1]));
     autTable(); autPreview(); toast("Autorização "+a.num+" emitida para "+a.placa)});
   $("#autPdfBtn").onclick=function(){if(!autSel){toast("Emita a autorização antes de baixar o PDF");return}saveAutPDF(autSel,this)};
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
@@ -1747,7 +1747,7 @@ VIEWS.transito=function(){
       <label class="full">Tipo / modelo do veículo<input id="tVeic" required placeholder="Ex.: VW 160 Delivery 2P"></label>
       <label class="full">Finalidade<input id="tFin" required list="tFinL" placeholder="Ex.: À serviço da empresa X"><datalist id="tFinL"><option>À serviço da Prefeitura</option><option>Evento municipal</option><option>Obra pública</option><option>Abastecimento</option><option>Segurança</option></datalist></label>
       <label class="full">Evento / descrição<input id="tEvento" required placeholder="Nome do evento, empresa ou órgão"></label>
-      <label>Válido a partir de<input id="tDe" type="date" required value="${de}"></label>
+      <label>Válido a partir de<input id="tDe" type="date" required value=""></label>
       <label>Até<input id="tAte" type="date" required value="${ate}"></label>
       <label class="full">Código de verificação<input id="tCode" readonly></label>
       <label>Signatário<input id="tSig" value="${esc(AUTCFG.sig)}" placeholder="Nome de quem assina"></label>
@@ -1775,7 +1775,7 @@ VIEWS.transito.after=function(v){
     if(TL.some(x=>x.num===a.num)){toast("O nº "+a.num+" já foi usado. Ajuste o número");return}
     delete a.draft; a.emitida=Date.now(); a.criadoPor=SESS.me.email; a.criadoNome=SESS.me.nome; TL.unshift(a); dbSet("tl",autKey(a.num),a);
     logAct("Trânsito Livre","Emitiu Trânsito Livre",a.num,a.placa+" · "+a.nome+" · "+a.evento+" · até "+dBRs(a.ate),null,{snapshot:snapTl(a)});
-    tlSel=a.num; tlDraft.code=null; tlNext++; f.reset(); $("#tDe").value=dISO(new Date()); $("#tAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate())); $("#tNum").value=tlNext; $("#tCode").value=(tlDraft.code=autCode("TL"));
+    tlSel=a.num; tlDraft.code=null; tlNext++; f.reset(); $("#tDe").value=""; $("#tAte").value=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate())); $("#tNum").value=tlNext; $("#tCode").value=(tlDraft.code=autCode("TL"));
     tlTable(); tlPreview(); toast("Trânsito Livre "+a.num+" emitido para "+a.placa)});
   $("#tlPdfBtn").onclick=function(){if(!tlSel){toast("Emita a autorização antes de baixar o PDF");return}saveTlPDF(tlSel,this)};
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
@@ -1949,7 +1949,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v80";window.APPV=APPV;
+const APPV="v81";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
