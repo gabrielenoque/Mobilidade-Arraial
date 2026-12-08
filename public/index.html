@@ -1445,9 +1445,9 @@ function autSection(){
       <label>Válido a partir de<input id="aDe" type="date" required value="${de}"></label>
       <label>Até (opcional)<input id="aAte" type="date" value=""></label>
       <label>Nº da autorização<input id="aNum" type="number" min="1" value="${autNext}"></label>
+      <label>Código<input id="aCode" readonly value=""></label>
       <label>Signatário<input id="aSig" value="${esc(AUTCFG.sig)}" placeholder="Nome de quem assina"></label>
       <label>Cargo do signatário<input id="aCargo" value="${esc(AUTCFG.cargo)}" placeholder="Cargo"></label>
-      <label>Código<input id="aCode" readonly value=""></label>
       <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Emitir autorização</button>
     </form></section>
   <section class="card s8"><div class="card-h"><div><h2>Autorização de acesso</h2><p id="autMode">Prévia ao vivo do documento</p></div><button class="btn sm" id="autPdfBtn">${I(IC.dl)}Baixar PDF</button></div>
@@ -1749,9 +1749,9 @@ VIEWS.transito=function(){
       <label class="full">Evento / descrição<input id="tEvento" required placeholder="Nome do evento, empresa ou órgão"></label>
       <label>Válido a partir de<input id="tDe" type="date" required value="${de}"></label>
       <label>Até<input id="tAte" type="date" required value="${ate}"></label>
+      <label class="full">Código de verificação<input id="tCode" readonly></label>
       <label>Signatário<input id="tSig" value="${esc(AUTCFG.sig)}" placeholder="Nome de quem assina"></label>
       <label>Cargo do signatário<input id="tCargo" value="${esc(AUTCFG.cargo)}" placeholder="Cargo"></label>
-      <label class="full">Código de verificação<input id="tCode" readonly></label>
       <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Emitir Trânsito Livre</button>
     </form></section>
   <section class="card s8"><div class="card-h"><div><h2>Autorização de Trânsito Livre</h2><p id="tlMode">Prévia ao vivo do documento</p></div><button class="btn sm" id="tlPdfBtn">${I(IC.dl)}Baixar PDF</button></div>
@@ -1949,7 +1949,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v79";window.APPV=APPV;
+const APPV="v80";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
