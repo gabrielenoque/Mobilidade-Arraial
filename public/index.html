@@ -1949,7 +1949,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v83";window.APPV=APPV;
+const APPV="v84";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2525,7 +2525,7 @@ const DOCT={
 };
 const DOCLS={get:k=>{try{return localStorage.getItem("doc."+k)||""}catch(_){return ""}},set:(k,v)=>{try{localStorage.setItem("doc."+k,v)}catch(_){}}};
 const APPCHECK_SITE_KEY=""; /* chave do site do reCAPTCHA v3 (pública), quando o App Check for registrado */
-const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-4-hydrogen"];
+const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-4-hydrogen","gemini-3.6-flash","gemini-3.1-flash-lite","gemini-2.5-flash-lite"];
 const DOCCFG={pt:"",no:""};
 const docSt={tipo:"pt",edit:null,busy:false,F:"Todos",q:""};
 ROUTES.splice(ROUTES.findIndex(r=>r.id==="configuracoes"),0,{id:"documentos",n:"Pareceres e Nada a Opor",ic:"os",sec:"Documentos"});
@@ -2603,23 +2603,26 @@ async function docModel(m,json){const key=m+(json?"|json":"");
     :M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:4096}});
 }
 /* Tenta os modelos em rodízio; se o Google estiver sobrecarregado, espera e tenta de novo (3 s, 8 s, 15 s) */
-const docOverload=e=>/OVERLOADED|\b50[03]\b|UNAVAILABLE|INTERNAL|try again later|high demand/i.test(String(e&&e.message||e));
-async function docTry(models,fn,waits,onWait){const errs=[],dead=new Set();
+const docOverload=e=>/OVERLOADED|\b50[0-4]\b|\b429\b|UNAVAILABLE|INTERNAL|try again later|high demand|parse-failed|Failed to parse|texto vazio|network|Failed to fetch/i.test(String(e&&e.message||e));
+const docFatal=e=>/App Check|API.?key|SERVICE_DISABLED|has not been used|is disabled/i.test(String(e&&e.message||e));
+/* Rodízio entre modelos: se um estiver sobrecarregado, passa na hora para o próximo; só espera (3, 8, 15 s) depois de tentar todos */
+async function docTry(models,fn,waits,onWait,onSwitch){const errs=[],dead=new Set();
   for(let r=0;r<waits.length;r++){
-    if(waits[r]){for(let t=waits[r];t>0;t--){onWait&&onWait(t,r);await new Promise(ok=>setTimeout(ok,1000))}}
+    if(waits[r]){for(let t=waits[r];t>0;t--){onWait&&onWait(t,r,waits.length);await new Promise(ok=>setTimeout(ok,1000))}}
     for(const m of models){if(dead.has(m))continue;
-      try{return {m,v:await fn(m),errs}}
+      onSwitch&&onSwitch(m,errs.length);
+      try{return {m,v:await fn(m,r),errs}}
       catch(e){e.__m=m;errs.push(e);console.warn("Gemini",m,e);
-        if(e.__started||!docOverload(e)&&/App Check|\b40[13]\b|PERMISSION|API.?key|SERVICE_DISABLED/i.test(String(e.message||e)))throw Object.assign(e,{errs});
+        if(docFatal(e))throw Object.assign(e,{errs});
         if(!docOverload(e))dead.add(m)}}
     if(dead.size===models.length)break}
   const last=errs[errs.length-1]||new Error("sem resposta");throw Object.assign(last,{errs})}
-const docWaitMsg=(t,r)=>docMsg(`O Gemini está sobrecarregado no Google agora. Tentando de novo em <b>${t} s</b> (tentativa ${r+1} de 4)…`);
+const docWaitMsg=(t,r,n)=>docMsg(`Todos os modelos do Gemini estão sobrecarregados no Google agora. Tentando de novo em <b>${t} s</b> (rodada ${r+1} de ${n})…`);
 function docErr(e,all){
   const raw=x=>{if(!x)return "";const c=x.code||x.status||(x.customErrorData&&x.customErrorData.status)||"";return (c?"["+c+"] ":"")+String(x.message||x).slice(0,400)};
   const s=raw(e),A=(all&&all.length?all:[e]).map(raw).join(" | ");
-  let h;
-  if(/OVERLOADED|high demand|\b503\b|UNAVAILABLE/i.test(A))h="O Gemini está sobrecarregado no Google neste momento (não é a sua cota). Já tentei 4 vezes. Espere um ou dois minutos e clique de novo.";
+  let h;const L=(all&&all.length?all:[e]),n=L.length,nm=new Set(L.map(x=>x.__m).filter(Boolean)).size||1;
+  if(/OVERLOADED|high demand|\b503\b|UNAVAILABLE/i.test(A))h=`O Gemini está sobrecarregado no Google neste momento (não é a sua cota). Tentei ${n} vezes, passando por ${nm} modelos. Espere um ou dois minutos e clique de novo.`;
   else if(/App Check/i.test(A))h="O Firebase está exigindo App Check no AI Logic e o app ainda não está registrado nele. Desligue a exigência no console (App Check › APIs › Firebase AI Logic › Não aplicar) ou registre o app com reCAPTCHA.";
   else if(/\b429\b|RESOURCE_EXHAUSTED|exceeded your current quota|quota exceeded/i.test(A))h="O Google recusou por limite de uso (cota) do Gemini.";
   else if(/\b40[13]\b|PERMISSION_DENIED|API.?key|has not been used|SERVICE_DISABLED|is disabled|are blocked|referer/i.test(A))h="O Google recusou a chamada ao Gemini por permissão. Confira no console do Firebase, em AI Logic, se a Gemini Developer API está ativada, e se a chave de API do app não tem restrição que bloqueie o Firebase AI Logic.";
@@ -2860,16 +2863,18 @@ async function docGen(fromImport){
   if(!fromImport&&!d.ass&&(d.sol.trim()||docSt.file)){await docExtract(true);if(docSt.busy)return;d=docData()}
   docSt.busy=true;btn.disabled=true;btn.classList.add("busy");btn.querySelector("span").textContent="Gemini redigindo…";docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.");
   const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,used="",errs=[];
-  try{const res=await docTry(models,async m=>{let out="",started=false;docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.");
-      try{const gm=await docModel(m);const r=await gm.generateContentStream(docParts(docPrompt(d)+(docSt.file?DOC_FILE_NOTE:"")));
-        for await(const ch of r.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;started=true;ta.value=docClean(out);docRenderSoon()}}}
-      catch(e){e.__started=started;throw e}
+  let tries=0;
+  try{const res=await docTry(models,async(m,r)=>{let out="";const stream=!tries++;
+      const gm=await docModel(m),parts=docParts(docPrompt(d)+(docSt.file?DOC_FILE_NOTE:""));
+      if(stream){const st=await gm.generateContentStream(parts);
+        for await(const ch of st.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;ta.value=docClean(out);docRenderSoon()}}}
+      else{const rr=await gm.generateContent(parts);out=rr.response.text()}
       if(!out.trim())throw new Error("O Gemini devolveu um texto vazio");
-      ta.value=docClean(out);return out},[0,3,8,15],docWaitMsg);used=res.m}
+      ta.value=docClean(out);return out},[0,3,8,15],docWaitMsg,(m,n)=>{if(n)docMsg(`O modelo anterior estava sobrecarregado. Tentando com <b>${esc(m)}</b>…`);else docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.")});used=res.m}
   catch(e){err=e;errs=e.errs||[e]}
   docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
   if(err){docMsg(docErr(err,errs),1);return}
-  docRender();docMsg(`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção e corrija o que for preciso. Depois use <b>Copiar texto para o SEI</b>, ou baixe em Word ou PDF. Procure por [COMPLETAR] no texto.`);
+  docRender();docMsg((used!==models[0]?`O modelo principal (${esc(models[0])}) estava sobrecarregado, então usei o reserva <b>${esc(used)}</b>. Na próxima vez o app tenta o principal primeiro. `:"")+`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção e corrija o que for preciso. Depois use <b>Copiar texto para o SEI</b>, ou baixe em Word ou PDF. Procure por [COMPLETAR] no texto.`);
   logAct("Documentos","Redigiu com Gemini",DOCT[d.tipo].short+" "+docNumFull(d),d.ass)}
 function docSave(){const d=docData();
   if(d.num&&!/^\d+$/.test(d.num)){toast("O número deve ter só algarismos");$("#dMore").open=true;$("#dNum").focus();return}
