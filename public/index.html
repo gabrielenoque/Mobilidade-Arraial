@@ -1949,7 +1949,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v81";window.APPV=APPV;
+const APPV="v82";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2521,7 +2521,7 @@ const DOCFONTS="@font-face{font-family:'DocSerif';font-style:normal;font-weight:
 let docFontOK=false;const docFontP=(document.fonts?Promise.all(["400 16px DocSerif","700 16px DocSerif"].map(f=>document.fonts.load(f))).catch(()=>{}):Promise.resolve()).then(()=>{docFontOK=true});
 const DOCT={
   pt:{n:"Parecer Técnico",lbl:"PARECER Nº",short:"Parecer",man:["Favorável","Favorável com condicionantes","Desfavorável"]},
-  no:{n:"Nada a Opor",lbl:"NADA A OPOR Nº",short:"Nada a Opor",man:["Nada a opor","Nada a opor, com condicionantes","Manifestação contrária (há óbice)"]}
+  no:{n:"Nada a Opor",lbl:"NADA A OPOR Nº",short:"Nada a Opor",man:["Nada a opor","Manifestação contrária"]}
 };
 const DOCLS={get:k=>{try{return localStorage.getItem("doc."+k)||""}catch(_){return ""}},set:(k,v)=>{try{localStorage.setItem("doc."+k,v)}catch(_){}}};
 const APPCHECK_SITE_KEY=""; /* chave do site do reCAPTCHA v3 (pública), quando o App Check for registrado */
@@ -2576,15 +2576,16 @@ Estrutura: "I. RELATÓRIO" (1 parágrafo, começando por "O presente Parecer Té
 ${DOC_EX_PT}
 
 ${dados}${extra}`;
-  return `Redija o corpo de uma DECLARAÇÃO DE NADA A OPOR, no mesmo padrão formal e com o mesmo tom dos pareceres da Secretaria (exemplos abaixo apenas para estilo).
-Estrutura:
-1) Parágrafo de abertura: "A Secretaria Municipal de Mobilidade Urbana de Arraial do Cabo, no uso de suas atribuições, em atenção [à origem do pedido / ao processo], DECLARA **NADA A OPOR** quanto à [objeto do pedido], [local], [data, período ou horário, se informados]." Se a manifestação for contrária, declare que a Secretaria **MANIFESTA-SE CONTRÁRIA** ao pedido e explique o motivo em um parágrafo, sem a seção de condições.
-2) Um parágrafo curto com a justificativa técnica (segurança viária, fluxo de veículos e pedestres, organização do espaço público), apenas com base nos dados informados.
-3) Se houver condicionantes, a linha "CONDIÇÕES" e, abaixo, itens numerados "1.", "2.", um por linha, claros e verificáveis. Inclua sempre, como últimos itens: que o interessado é responsável pela sinalização e pela segurança no local, quando couber ao pedido; que a declaração não dispensa as demais licenças e autorizações exigíveis pelos órgãos competentes; e que poderá ser revogada a qualquer tempo em caso de descumprimento das condições ou por razões de interesse público e de segurança viária.
-4) Se houver órgão para encaminhar, termine com "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis."
-Seja objetivo: uma página no máximo.
+  return `Redija o corpo de um NADA A OPOR. É um documento CURTO e DIRETO, e NÃO é um parecer técnico: não use seções nem títulos (nada de RELATÓRIO, FUNDAMENTAÇÃO, ANÁLISE, CONCLUSÃO ou CONDIÇÕES), não faça análise técnica nem justificativa, e não escreva "Considerando".
+Siga exatamente a estrutura, o tom e o tamanho do modelo real abaixo: no máximo 2 parágrafos.
+1) Primeiro parágrafo, sempre começando por "A Secretaria Municipal de Mobilidade Urbana, no uso de suas atribuições, manifesta-se **NADA A OPOR** à solicitação apresentada por [solicitante], por meio do [documento de origem, ex.: Ofício nº X/2026], referente à [objeto: o que foi pedido, com veículo e placa, empresa, local, data e horário quando constarem], para [finalidade]." Use somente os dados que constarem na solicitação.
+2) Segundo parágrafo, com as condicionantes em uma única frase corrida, começando por "A autorização fica condicionada ao cumprimento das normas de trânsito vigentes, bem como..." e acrescentando as condicionantes informadas nas orientações, se houver.
+Se a manifestação for contrária, troque o primeiro parágrafo por "A Secretaria Municipal de Mobilidade Urbana, no uso de suas atribuições, manifesta-se **CONTRÁRIA** à solicitação apresentada por ...", com o motivo em uma frase, e não escreva o parágrafo de condicionantes.
+Se houver órgão para encaminhar, termine com uma linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
 
-${DOC_EX_PT}
+MODELO REAL DE NADA A OPOR DA SECRETARIA:
+A Secretaria Municipal de Mobilidade Urbana, no uso de suas atribuições, manifesta-se **NADA A OPOR** à solicitação apresentada pelo Colégio Estadual Professor Fonseca, por meio do Ofício nº 24/2026, referente à entrada do micro-ônibus de placa KPL6H61, da empresa JM Turismo, no Município de Arraial do Cabo, no dia 08 de dezembro de 2026, para condução dos alunos em visita técnica pedagógica ao Museu Oceanográfico da Marinha do Brasil.
+A autorização fica condicionada ao cumprimento das normas de trânsito vigentes, bem como às orientações dos agentes de trânsito durante a circulação e o embarque e desembarque dos passageiros.
 
 ${dados}${extra}`;
 }
@@ -2651,7 +2652,6 @@ function docBlocks(d){const T=DOCT[d.tipo],B=[];
   const body=docBody(d.texto);
   if(!body.length)B.push({k:"keep",html:`<p class="dpg-p dpg-empty">O texto do documento aparece aqui. Preencha os dados do caso e clique em <b>Redigir com Gemini</b>, ou escreva no campo de texto.</p>`});
   B.push(...body);
-  if(d.tipo==="no"){const dt=d.criado?new Date(d.criado):new Date();B.push({k:"keep",html:`<p class="dpg-dt">Arraial do Cabo, ${dt.getDate()} de ${MESX[dt.getMonth()]} de ${dt.getFullYear()}.</p>`})}
   if(String(d.sig||"").trim())B.push({k:"keep",html:`<div class="dpg-sg"><b>${esc(d.sig)}</b>${d.cargo?`<div>${esc(d.cargo)}</div>`:""}${d.idf?`<div>ID. Funcional ${esc(d.idf)}</div>`:""}</div>`});
   return B}
 function docPages(d){
@@ -2839,7 +2839,6 @@ async function docWord(d,btn){
       if(b.k==="h2")kids.push(P([run(docUnesc(b.html.replace(/<[^>]+>/g,"")),{bold:true})],{spacing:{before:240,after:120},keepNext:true}));
       else if(b.cls==="dpg-li")kids.push(P(runsOf(b.words.join(" ")),{alignment:X.AlignmentType.JUSTIFIED,indent:{left:400,hanging:300}}));
       else kids.push(P(runsOf(b.words.join(" ")),{alignment:X.AlignmentType.JUSTIFIED}))});
-    if(d.tipo==="no"){const dt=d.criado?new Date(d.criado):new Date();kids.push(P([run(`Arraial do Cabo, ${dt.getDate()} de ${MESX[dt.getMonth()]} de ${dt.getFullYear()}.`)],{alignment:X.AlignmentType.RIGHT,spacing:{before:360,after:0}}))}
     if(String(d.sig||"").trim()){kids.push(new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{before:840,after:40},keepNext:true,keepLines:true,children:[run(d.sig,{bold:true})]}));
       if(d.cargo)kids.push(new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{after:40},keepNext:!!d.idf,children:[run(d.cargo)]}));
       if(d.idf)kids.push(new X.Paragraph({alignment:X.AlignmentType.CENTER,spacing:{after:0},children:[run("ID. Funcional "+d.idf)]}))}
