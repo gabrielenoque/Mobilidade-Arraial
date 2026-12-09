@@ -775,9 +775,9 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
   @page{size:A4 landscape;margin:0}
   html,body{background:#fff!important;margin:0!important;padding:0!important}
   body.has-print>*:not(#printArea){display:none!important}
-  body.has-print #printArea{display:flex!important;align-items:center;justify-content:center;width:100vw;height:100vh;max-height:209mm;overflow:hidden;break-after:avoid;margin:0;padding:0}
+  body.has-print #printArea{display:flex!important;align-items:center;justify-content:center;width:100vw;height:100vh;overflow:hidden;break-after:avoid;margin:0;padding:0}
   html:has(body.has-print),body.has-print{height:auto!important;min-height:0!important;overflow:visible!important}
-  #printArea .px{width:var(--w)!important;height:auto!important;aspect-ratio:1.414!important;min-width:0!important;margin:0!important;flex:none;zoom:var(--z);border-radius:28px!important;clip-path:inset(0 round 28px);box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  #printArea .px{width:min(calc(100vw - 12mm),calc((100vh - 12mm)*1.414))!important;height:auto!important;aspect-ratio:1.414!important;min-width:0!important;margin:0 auto!important;flex:none;border-radius:2.6cqw!important;clip-path:inset(0 round 2.6cqw);box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
   #printArea .px,#printArea .px *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -1949,7 +1949,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v84";window.APPV=APPV;
+const APPV="v85";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
