@@ -1949,7 +1949,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v82";window.APPV=APPV;
+const APPV="v83";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2702,7 +2702,7 @@ VIEWS.documentos=function(){
   return `<div class="stat-row" id="docStats"></div><div class="grid">
   <section class="card s5"><div class="card-h"><div><h2 id="docFormT">Solicitação</h2><p>Cole o texto ou importe o arquivo. O Gemini redige e você só copia para o SEI</p></div></div>
     <div class="doc-imp" id="dImp"><button class="btn" id="dImpBtn" type="button">${CLIP}<span>Importar arquivo do processo</span></button><input type="file" id="dFile" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,application/pdf,image/*,text/plain" hidden>
-      <div class="t2" id="dFileN">PDF ou foto do requerimento, ofício ou indicação. O Gemini lê o arquivo, preenche os campos e redige o documento.</div></div>
+      <div class="t2" id="dFileN">PDF ou foto do requerimento, ofício ou indicação. O Gemini só começa quando você clicar em Redigir com Gemini.</div></div>
     <div class="chips" id="docTipo" style="margin-bottom:14px">${Object.entries(DOCT).map(([k,t])=>`<button class="chip${k===docSt.tipo?" on":""}" type="button" data-t="${k}">${t.n}</button>`).join("")}</div>
     <form class="aut-form" id="docForm" autocomplete="off">
       <label class="full">Texto da solicitação<textarea id="dSol" rows="9" placeholder="Cole aqui o texto do requerimento, ofício, indicação ou denúncia. Ou use Importar arquivo acima."></textarea></label>
@@ -2778,7 +2778,7 @@ function docParts(text){return docSt.file?[{text},{inlineData:{mimeType:docSt.fi
 function docFileShow(){const n=$("#dFileN"),b=$("#dImpBtn");if(!n||!b)return;const f=docSt.file;
   $("#dImp").classList.toggle("on",!!f);
   b.querySelector("span").textContent=f?"Remover arquivo":"Importar arquivo do processo";
-  n.innerHTML=f?`<b>${esc(f.name)}</b> · ${(f.size/1024/1024).toFixed(1).replace(".",",")} MB · o Gemini usa este arquivo ao redigir`:"PDF ou foto do requerimento, ofício ou indicação. O Gemini lê o arquivo, preenche os campos e redige o documento."}
+  n.innerHTML=f?`<b>${esc(f.name)}</b> · ${(f.size/1024/1024).toFixed(1).replace(".",",")} MB · será usado quando você clicar em Redigir com Gemini`:"PDF ou foto do requerimento, ofício ou indicação. O Gemini só começa quando você clicar em Redigir com Gemini."}
 function docFileClear(){docSt.file=null;docFileShow()}
 async function docImport(fl){
   const ext=(fl.name.split(".").pop()||"").toLowerCase(),mime=DOC_MIMES[ext]||(/^image\/(png|jpeg|webp)$|^application\/pdf$|^text\/plain$/.test(fl.type)?fl.type:"");
@@ -2787,7 +2787,7 @@ async function docImport(fl){
   const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=()=>no(r.error);r.readAsDataURL(fl)});
   docSt.file={name:fl.name,mime,data,size:fl.size};docFileShow();
   logAct("Documentos","Importou arquivo",fl.name,"");
-  await docExtract()}
+  docMsg("Arquivo anexado. Escreva as orientações, se quiser, e clique em <b>Redigir com Gemini</b>.")}
 async function docExtract(inner){
   const btn=$("#dGen"),d=docData();if(docSt.busy||(!docSt.file&&!d.sol.trim()))return;
   docSt.busy=true;btn.disabled=true;btn.classList.add("busy");btn.querySelector("span").textContent="Gemini lendo a solicitação…";docMsg("Lendo a solicitação e preenchendo o cabeçalho…");
