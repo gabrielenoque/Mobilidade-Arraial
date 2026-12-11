@@ -1963,7 +1963,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v95";window.APPV=APPV;
+const APPV="v96";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2539,6 +2539,7 @@ const DOCLS={get:k=>{try{return localStorage.getItem("doc."+k)||""}catch(_){retu
 const APPCHECK_SITE_KEY=""; /* chave do site do reCAPTCHA v3 (pública), quando o App Check for registrado */
 const FBV="13.4.0", DOC_MODELS=["gemini-3.8-flash","gemini-3.5-flash-lite","gemini-4-hydrogen","gemini-3.6-flash","gemini-3.1-flash-lite","gemini-2.5-flash-lite"];
 const DOCCFG={pt:"",no:""};
+const docOwnSec=v=>/mobilidade\s+urbana|SEMMU/i.test(String(v||""));
 const docSt={tipo:"pt",edit:null,busy:false,F:"Todos",q:""};
 ROUTES.splice(ROUTES.findIndex(r=>r.id==="configuracoes"),0,{id:"documentos",n:"Pareceres e Nada a Opor",ic:"os",sec:"Documentos"});
 NIC.documentos='<path d="M13.2 2.8H6.5a2 2 0 0 0-2 2v14.4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9.1z"/><path d="M13.2 2.8v6.3h6.3"/><path class="n-ln n1" d="M8 13h7"/><path class="n-ln n2" d="M8 16.5h8"/><path class="n-ln n3" d="M8 19.4h4.5"/><path class="n-spk" d="M19.2.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" stroke="none"/>';
@@ -2551,7 +2552,9 @@ Regras obrigatórias:
 - Texto puro. Não use markdown (#, tabelas, listas com asterisco). A única marcação permitida é **negrito**, com moderação: na palavra da manifestação (FAVORAVELMENTE, DESFAVORAVELMENTE, NADA A OPOR), no nome da via ou do local e no órgão para onde o processo é encaminhado.
 - Um parágrafo por linha, com uma linha em branco entre parágrafos. Títulos de seção sozinhos na linha, em maiúsculas.
 - Use apenas os fatos informados. NÃO invente nomes, datas, horários, quantidades, números de lei, artigos, decretos ou portarias. Pode mencionar de forma genérica "as normas de trânsito vigentes" ou o Código de Trânsito Brasileiro (Lei nº 9.503/1997), sem citar artigos. Se faltar um dado essencial, escreva [COMPLETAR: o que falta].
-- Numerais de quantidade no padrão oficial, por exemplo 01 (uma) vaga.`;
+- Numerais de quantidade no padrão oficial, por exemplo 01 (uma) vaga.
+- O documento é emitido pela própria Secretaria Municipal de Mobilidade Urbana: nunca encaminhe o processo a ela mesma.
+- As "REGRAS FINAIS" do pedido (dicas permanentes da Secretaria) têm prioridade sobre os exemplos e os documentos anteriores.`;
 
 const DOC_EX_PT=`EXEMPLO 1 (Parecer real da Secretaria, assunto: Vaga para idoso):
 I. RELATÓRIO
@@ -2578,14 +2581,18 @@ function docPrompt(d){
   const T=DOCT[d.tipo], L=[];
   const f=(k,v)=>{if(String(v||"").trim())L.push(k+": "+String(v).trim())};
   f("Assunto",d.ass);f("Origem do pedido",d.orig);f("Local",d.local);f("Interessado",d.inter);f("Processo",d.proc);
-  f("O que foi pedido e os fatos",d.fatos);if(String(d.sol||"").trim())L.push("TEXTO DA SOLICITAÇÃO (colado pelo servidor; é a fonte principal dos fatos):\n"+String(d.sol).trim().slice(0,30000));f("Manifestação da Secretaria",d.man);f("Condicionantes e recomendações",d.cond);f("Encaminhar o processo para",d.enc);
+  f("O que foi pedido e os fatos",d.fatos);if(String(d.sol||"").trim())L.push("TEXTO DA SOLICITAÇÃO (colado pelo servidor; é a fonte principal dos fatos):\n"+String(d.sol).trim().slice(0,30000));f("Manifestação da Secretaria",d.man);f("Condicionantes e recomendações",d.cond);if(!docOwnSec(d.enc))f("Encaminhar o processo para",d.enc);
   const dicas=String(DOCCFG[d.tipo]||"").trim();
   const prev=DOCS.filter(x=>x.tipo===d.tipo&&x.id!==docSt.edit&&String(x.texto||"").length>250).sort((a,b)=>(b.atualizado||b.criado||0)-(a.atualizado||a.criado||0)).slice(0,3);
   const prevTxt=prev.length?"\n\nDOCUMENTOS DESTE TIPO JÁ EMITIDOS PELA SECRETARIA NO SISTEMA (siga a mesma estrutura, as mesmas seções e a mesma linguagem; NÃO copie os fatos deles):\n"+prev.map((x,i)=>`--- Documento ${i+1}${x.ass?" (assunto: "+x.ass+")":""} ---\n`+String(x.texto).trim().slice(0,3500)).join("\n\n"):"";
-  const dados=(dicas?"DICAS PERMANENTES DA SECRETARIA PARA ESTE TIPO DE DOCUMENTO (siga sempre, salvo se o pedido adicional do servidor disser o contrário):\n"+dicas.split("\n").map(x=>"- "+x).join("\n")+"\n\n":"")+"DADOS DO CASO\n"+(L.join("\n")||"(nenhum dado informado)");
-  const extra=(prevTxt||"")+(d.extra.trim()?"\n\nPEDIDO ADICIONAL DO SERVIDOR: "+d.extra.trim():"");
+  const dados="DADOS DO CASO\n"+(L.join("\n")||"(nenhum dado informado)");
+  const regras="\n\nREGRAS FINAIS, COM PRIORIDADE MÁXIMA (valem acima dos exemplos, dos documentos anteriores e dos dados do caso):"
+    +"\n- Este documento é emitido PELA Secretaria Municipal de Mobilidade Urbana. NUNCA encaminhe o processo à própria Secretaria de Mobilidade Urbana."
+    +(dicas?"\n"+dicas.split("\n").map(x=>"- "+x).join("\n"):"")
+    +(d.extra.trim()?"\n- Pedido do servidor para este documento (vale acima das regras anteriores se houver conflito): "+d.extra.trim():"");
+  const extra=(prevTxt||"")+regras;
   if(d.tipo==="pt") return `Redija o corpo de um PARECER TÉCNICO, seguindo exatamente a estrutura, o tom e a extensão dos exemplos reais abaixo.
-Estrutura: "I. RELATÓRIO" (1 parágrafo, começando por "O presente Parecer Técnico tem por objeto a análise..."), "II. FUNDAMENTAÇÃO" (2 a 3 parágrafos; use "Considerando..." quando couber) e "III. CONCLUSÃO" (começando por "Diante do exposto, esta Secretaria de Mobilidade Urbana manifesta-se **FAVORAVELMENTE**", "**FAVORAVELMENTE, com condicionantes,**" ou "**DESFAVORAVELMENTE**", conforme a manifestação informada). Condicionantes e recomendações entram na conclusão, em parágrafo começando por "Recomenda-se" ou como itens "a)", "b)", um por linha. Se houver órgão para encaminhar, termine com a linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
+Estrutura: "I. RELATÓRIO" (1 parágrafo, começando por "O presente Parecer Técnico tem por objeto a análise..."), "II. FUNDAMENTAÇÃO" (2 a 3 parágrafos; use "Considerando..." quando couber) e "III. CONCLUSÃO" (começando por "Diante do exposto, esta Secretaria de Mobilidade Urbana manifesta-se **FAVORAVELMENTE**", "**FAVORAVELMENTE, com condicionantes,**" ou "**DESFAVORAVELMENTE**", conforme a manifestação informada). Condicionantes e recomendações entram na conclusão, em parágrafo começando por "Recomenda-se" ou como itens "a)", "b)", um por linha. Se houver órgão para encaminhar (nos dados do caso ou nas regras finais), termine com a linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
 
 ${DOC_EX_PT}
 
@@ -2595,7 +2602,7 @@ Siga exatamente a estrutura, o tom e o tamanho do modelo real abaixo: no máximo
 1) Primeiro parágrafo, sempre começando por "A Secretaria Municipal de Mobilidade Urbana, no uso de suas atribuições, manifesta-se **NADA A OPOR** à solicitação apresentada por [solicitante], por meio do [documento de origem, ex.: Ofício nº X/2026], referente à [objeto: o que foi pedido, com veículo e placa, empresa, local, data e horário quando constarem], para [finalidade]." Use somente os dados que constarem na solicitação.
 2) Segundo parágrafo, com as condicionantes em uma única frase corrida, começando por "A autorização fica condicionada ao cumprimento das normas de trânsito vigentes, bem como..." e acrescentando as condicionantes informadas nas orientações, se houver.
 Se a manifestação for contrária, troque o primeiro parágrafo por "A Secretaria Municipal de Mobilidade Urbana, no uso de suas atribuições, manifesta-se **CONTRÁRIA** à solicitação apresentada por ...", com o motivo em uma frase, e não escreva o parágrafo de condicionantes.
-Se houver órgão para encaminhar, termine com uma linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
+Se houver órgão para encaminhar (nos dados do caso ou nas regras finais), termine com uma linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
 
 MODELO REAL DE NADA A OPOR DA SECRETARIA:
 A Secretaria Municipal de Mobilidade Urbana, no uso de suas atribuições, manifesta-se **NADA A OPOR** à solicitação apresentada pelo Colégio Estadual Professor Fonseca, por meio do Ofício nº 24/2026, referente à entrada do micro-ônibus de placa KPL6H61, da empresa JM Turismo, no Município de Arraial do Cabo, no dia 08 de dezembro de 2026, para condução dos alunos em visita técnica pedagógica ao Museu Oceanográfico da Marinha do Brasil.
@@ -2825,7 +2832,7 @@ async function docExtract(inner){
 "local": local ou endereço do pedido,
 "fatos": resumo objetivo do pedido e dos fatos, com datas, horários e quantidades que constarem no arquivo,
 "condicionantes": condições ou medidas que o próprio documento proponha, se houver,
-"encaminhar": órgão para onde o processo deve seguir, só se o documento indicar.
+"encaminhar": órgão para onde o processo deve seguir, só se o documento indicar expressamente; NUNCA a Secretaria de Mobilidade Urbana, que é quem emite a resposta.
 Use "" quando o dado não constar. Não invente nada.${d.sol.trim()?"\n\nTEXTO DA SOLICITAÇÃO:\n"+d.sol.trim().slice(0,30000):""}`;
   const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,j=null,errs=[];
   try{const res=await docTry(models,async m=>{const gm=await docModel(m,true);const r=await gm.generateContent(docParts(prompt));
@@ -2834,7 +2841,7 @@ Use "" quando o dado não constar. Não invente nada.${d.sol.trim()?"\n\nTEXTO D
   docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
   if(err||!j){if(inner){if(err)console.warn("Leitura do cabeçalho falhou",errs);return}docMsg(err?docErr(err,errs):"Não consegui ler os dados do arquivo. Cole o texto da solicitação e clique em Redigir com Gemini.",1);return}
   const put=(id,v)=>{v=String(v||"").trim();const e=$(id);if(v&&e)e.value=v};
-  put("#dProc",j.processo);if(docSt.tipo==="no")put("#dInt",j.interessado);put("#dAss",j.assunto);put("#dOrig",j.origem);put("#dLocal",j.local);put("#dFatos",j.fatos);put("#dCond",j.condicionantes);put("#dEnc",j.encaminhar);
+  put("#dProc",j.processo);if(docSt.tipo==="no")put("#dInt",j.interessado);put("#dAss",j.assunto);put("#dOrig",j.origem);put("#dLocal",j.local);put("#dFatos",j.fatos);put("#dCond",j.condicionantes);if(!docOwnSec(j.encaminhar))put("#dEnc",j.encaminhar);
   docRender();if(inner)return;
   if(!$("#dTexto").value.trim()){docMsg("Arquivo lido. Agora o Gemini redige o documento…");await docGen(true)}
   else docMsg("Arquivo lido. Confira a <b>Manifestação</b> e clique em <b>Redigir com Gemini</b> para refazer o texto.")}
