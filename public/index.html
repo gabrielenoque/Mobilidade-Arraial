@@ -1405,7 +1405,7 @@ function bindVerify(v){const f=v.querySelector(".vf");if(!f)return;f.onsubmit=e=
   const list=findAuthsByName(q);
   if(!list.length){out.innerHTML=`<div class="empty">Nenhuma autorização encontrada para <b>${esc(q)}</b>. Documento não reconhecido pelo sistema.</div>`;return}
   if(list.length===1){show(list[0]);return}
-  const draw=sel=>{out.innerHTML=(sel>=0?verDetail(list[sel])+`<div style="height:12px"></div>`:"")+`<div class="t2" style="margin-bottom:8px">${list.length} autorizações encontradas para <b>${esc(q)}</b>. Toque em uma para conferir:</div><div style="display:grid;gap:8px">`+list.slice(0,20).map(([a,tipo],k)=>{const st=autStatus(a),ok=st==="Ativa"||st==="Agendada";return `<button type="button" class="btn vf-pick${k===sel?" pri":""}" data-k="${k}" style="justify-content:flex-start;gap:12px;text-align:left;flex-wrap:wrap"><span class="pill ${ok?"p-ok":"p-crit"}">${st.toUpperCase()}</span><span><b>${esc(a.nome||a.evento||"—")}</b> · <span class="plate">${esc(a.placa)}</span></span><span class="t2">${esc(tipo)} ${esc(a.num)} · até ${dBRs(a.ate)}</span></button>`}).join("")+`</div>`+(list.length>20?`<div class="t2" style="margin-top:6px">Mostrando as 20 primeiras. Refine a busca.</div>`:"");
+  const draw=sel=>{out.innerHTML=`<div class="t2" style="margin-bottom:8px">${list.length} autorizações encontradas para <b>${esc(q)}</b>. Toque em uma para conferir:</div><div style="display:grid;gap:8px">`+list.slice(0,20).map(([a,tipo],k)=>{const st=autStatus(a),ok=st==="Ativa"||st==="Agendada";return `<button type="button" class="btn vf-pick" data-k="${k}" style="justify-content:flex-start;gap:12px;text-align:left;flex-wrap:wrap;${k===sel?"border-color:var(--accent-strong);box-shadow:0 0 0 2px var(--accent-strong) inset":""}"><span class="pill ${ok?"p-ok":"p-crit"}">${st.toUpperCase()}</span><span><b>${esc(a.nome||a.evento||"—")}</b> · <span class="plate">${esc(a.placa)}</span></span><span class="t2">${esc(tipo)} ${esc(a.num)} · até ${dBRs(a.ate)}</span></button>${k===sel?`<div class="vf-det" style="margin:2px 0 8px;padding:12px;border-radius:12px;border:1px solid var(--line)">${verDetail(list[k])}</div>`:""}`}).join("")+`</div>`+(list.length>20?`<div class="t2" style="margin-top:6px">Mostrando as 20 primeiras. Refine a busca.</div>`:"");
     out.querySelectorAll(".vf-pick").forEach(btn=>btn.onclick=()=>{const k=+btn.dataset.k;draw(k);bindDet(list[k])});
     if(sel>=0){const d=out.querySelector("[data-openfound]");if(d){d.onclick=()=>openFound(d.dataset.openfound,d.dataset.tl==="1");const pb=out.querySelector("[data-pdffound]");if(pb)pb.onclick=()=>{pb.dataset.tl==="1"?saveTlPDF(pb.dataset.pdffound,pb):saveAutPDF(pb.dataset.pdffound,pb)}}}};
   draw(-1)}}
@@ -1953,7 +1953,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v91";window.APPV=APPV;
+const APPV="v92";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
