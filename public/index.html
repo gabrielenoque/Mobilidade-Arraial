@@ -1257,7 +1257,7 @@ VIEWS.relatorios=function(){
 
 /* ---------- Acesso ao Pontal ---------- */
 VIEWS.pontal=function(){
-  return `<div class="stat-row" id="autStats"></div><div class="grid">${topSearch("autQ","Buscar autorização por número, nome, placa ou código",AQ)}${verifyCardHTML()}${autSection()}</div>`;
+  return `<div class="stat-row" id="autStats"></div><div class="grid">${verifyCardHTML("autQ",AQ)}${autSection()}</div>`;
 };
 VIEWS.pontal.after=function(v){ autBind(v); bindVerify(v) };
 
@@ -1388,8 +1388,7 @@ let AQ="",TQ="";
 const topSearch=(id,ph,val)=>`<section class="card s12" style="padding:12px 16px"><label class="field" style="display:flex;width:100%"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="${id}" placeholder="${ph}" value="${esc(val)}" style="width:100%" autocomplete="off"></label></section>`;
 const qMatch=(a,q)=>!q||noAcc([a.num,a.nome,a.placa,a.veic,a.fin,a.evento,a.praia,a.code].join(" ")).toLowerCase().includes(noAcc(q.trim()).toLowerCase());
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="autQ"){AQ=t.value;autTable()}else if(t&&t.id==="tlQ"){TQ=t.value;tlTable()}});
-function verifyCardHTML(){return `<section class="card s12"><div class="card-h"><div><h2>Conferir autorização</h2><p>Pesquise pelo nome do motorista, pela placa, pelo número ou pelo código do QR (ex.: P1-AB12CD ou TL-AB12CD) para ver a situação atual</p></div></div>
-  <form class="vf" autocomplete="off" style="display:flex;gap:10px;flex-wrap:wrap"><input class="vf-in" placeholder="Nome, placa, nº ou código" style="flex:1;min-width:180px;font-family:var(--f-mono);letter-spacing:.08em;"><button class="btn pri" type="submit">${I(IC.check)}Conferir</button></form><div class="vf-out" style="margin-top:12px"></div></section>`}
+function verifyCardHTML(id,val){return `<section class="card s12" style="padding:12px 16px"><form class="vf" autocomplete="off" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="field" style="flex:1;min-width:200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="vf-in" id="${id}" placeholder="Buscar por nome, placa, número ou código do QR" value="${esc(val)}" style="width:100%"></label><button class="btn pri" type="submit">${I(IC.check)}Conferir</button></form><div class="t2" style="margin-top:6px;font-size:12px">Digite para filtrar as listas abaixo. Para ver a situação atual e o selo de segurança, aperte Enter ou Conferir (ex.: P1-AB12CD ou TL-AB12CD).</div><div class="vf-out" style="margin-top:12px"></div></section>`}
 function openFound(num,tl){const want=tl?"transito":"pontal";if(tl)tlSel=num;else autSel=num;
   const go=()=>setTimeout(()=>{const el=document.getElementById(tl?"tlPrev":"autPrev");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},380);
   if(location.hash.replace("#","")===want){tl?tlPreview():autPreview();go()}else{location.hash=want;go()}}
@@ -1740,7 +1739,7 @@ async function saveTlPDF(num,btn){
 VIEWS.transito=function(){
   const de=dISO(new Date()), ate=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate()));
   return `<div class="stat-row" id="tlStats"></div><div class="grid">
-    ${topSearch("tlQ","Buscar autorização por número, nome, placa ou código",TQ)}${verifyCardHTML()}
+    ${verifyCardHTML("tlQ",TQ)}
   <section class="card s4"><div class="card-h"><div><h2>Nova autorização</h2><p>Circulação livre de veículo a serviço da Prefeitura</p></div></div>
     <form class="aut-form" id="tlForm" autocomplete="off">
       <label class="full">Motorista / responsável<input id="tNome" required placeholder="Nome completo"></label>
@@ -1951,7 +1950,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v88";window.APPV=APPV;
+const APPV="v89";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
