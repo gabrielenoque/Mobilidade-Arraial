@@ -1399,13 +1399,16 @@ function verDetail(hit){const [a,tipo]=hit,s=autStatus(a),ok=s==="Ativa";
   <div class="t2">Placa ${esc(a.placa)}${a.nome?" · "+esc(a.nome):""}</div>
   <div class="t2">Se o selo escondido no papel for diferente, ou não existir, o documento foi alterado ou falsificado. Uma cópia de um documento verdadeiro tem os mesmos dados do sistema: confira se a placa e o nome batem com quem está usando.</div></div>`}
 function bindVerify(v){const f=v.querySelector(".vf");if(!f)return;f.onsubmit=e=>{e.preventDefault();const q=f.querySelector(".vf-in").value,out=v.querySelector(".vf-out");
-  const show=hit=>{out.innerHTML=verDetail(hit);const ob=out.querySelector("[data-openfound]");if(ob)ob.onclick=()=>openFound(ob.dataset.openfound,ob.dataset.tl==="1");const pb=out.querySelector("[data-pdffound]");if(pb)pb.onclick=()=>{pb.dataset.tl==="1"?saveTlPDF(pb.dataset.pdffound,pb):saveAutPDF(pb.dataset.pdffound,pb)};logAct(hit[1]==="Trânsito Livre"?"Trânsito Livre":"Autorizações","Conferiu autorização",hit[0].num,autStatus(hit[0]))};
+  const bindDet=hit=>{const ob=out.querySelector("[data-openfound]");if(ob)ob.onclick=()=>openFound(ob.dataset.openfound,ob.dataset.tl==="1");const pb=out.querySelector("[data-pdffound]");if(pb)pb.onclick=()=>{pb.dataset.tl==="1"?saveTlPDF(pb.dataset.pdffound,pb):saveAutPDF(pb.dataset.pdffound,pb)};logAct(hit[1]==="Trânsito Livre"?"Trânsito Livre":"Autorizações","Conferiu autorização",hit[0].num,autStatus(hit[0]))};
+  const show=hit=>{out.innerHTML=verDetail(hit);bindDet(hit)};
   const hit=findAuthByCode(q);if(hit){show(hit);return}
   const list=findAuthsByName(q);
   if(!list.length){out.innerHTML=`<div class="empty">Nenhuma autorização encontrada para <b>${esc(q)}</b>. Documento não reconhecido pelo sistema.</div>`;return}
   if(list.length===1){show(list[0]);return}
-  out.innerHTML=`<div class="t2" style="margin-bottom:8px">${list.length} autorizações encontradas para <b>${esc(q)}</b>. Toque em uma para conferir:</div><div style="display:grid;gap:8px">`+list.slice(0,20).map(([a,tipo],k)=>{const st=autStatus(a),ok=st==="Ativa"||st==="Agendada";return `<button type="button" class="btn vf-pick" data-k="${k}" style="justify-content:flex-start;gap:12px;text-align:left;flex-wrap:wrap"><span class="pill ${ok?"p-ok":"p-crit"}">${ok?st.toUpperCase():st.toUpperCase()}</span><span><b>${esc(a.nome||a.evento||"—")}</b> · <span class="plate">${esc(a.placa)}</span></span><span class="t2">${esc(tipo)} ${esc(a.num)} · até ${dBRs(a.ate)}</span></button>`}).join("")+`</div>`+(list.length>20?`<div class="t2" style="margin-top:6px">Mostrando as 20 primeiras. Refine a busca.</div>`:"");
-  out.querySelectorAll(".vf-pick").forEach(btn=>btn.onclick=()=>show(list[+btn.dataset.k]))}}
+  const draw=sel=>{out.innerHTML=(sel>=0?verDetail(list[sel])+`<div style="height:12px"></div>`:"")+`<div class="t2" style="margin-bottom:8px">${list.length} autorizações encontradas para <b>${esc(q)}</b>. Toque em uma para conferir:</div><div style="display:grid;gap:8px">`+list.slice(0,20).map(([a,tipo],k)=>{const st=autStatus(a),ok=st==="Ativa"||st==="Agendada";return `<button type="button" class="btn vf-pick${k===sel?" pri":""}" data-k="${k}" style="justify-content:flex-start;gap:12px;text-align:left;flex-wrap:wrap"><span class="pill ${ok?"p-ok":"p-crit"}">${st.toUpperCase()}</span><span><b>${esc(a.nome||a.evento||"—")}</b> · <span class="plate">${esc(a.placa)}</span></span><span class="t2">${esc(tipo)} ${esc(a.num)} · até ${dBRs(a.ate)}</span></button>`}).join("")+`</div>`+(list.length>20?`<div class="t2" style="margin-top:6px">Mostrando as 20 primeiras. Refine a busca.</div>`:"");
+    out.querySelectorAll(".vf-pick").forEach(btn=>btn.onclick=()=>{const k=+btn.dataset.k;draw(k);bindDet(list[k])});
+    if(sel>=0){const d=out.querySelector("[data-openfound]");if(d){d.onclick=()=>openFound(d.dataset.openfound,d.dataset.tl==="1");const pb=out.querySelector("[data-pdffound]");if(pb)pb.onclick=()=>{pb.dataset.tl==="1"?saveTlPDF(pb.dataset.pdffound,pb):saveAutPDF(pb.dataset.pdffound,pb)}}}};
+  draw(-1)}}
 const stBadge=(id,a)=>{const el=$(id);if(!el)return;const t=a.draft?"Prévia":autStatus(a),c=a.draft?"p-cancel":(t==="Ativa"?"p-ok":t==="Agendada"?"p-agu":"p-crit");el.innerHTML=`<span class="pill ${c}" style="margin-left:8px;vertical-align:middle;font-size:11px">${t.toUpperCase()}</span>`};
 function autPreview(){const a=autSel?AUT.find(x=>x.num===autSel):autDraft();if(!a)return;stBadge("#autBadge",a);$("#autPrev").innerHTML=autDoc(a);fitBig($("#autPrev"));fitPass($("#autPrev"));
   $("#autMode").innerHTML=autSel?`Visualizando <b>${esc(a.num)}</b> · <a href="#pontal" id="autNew" style="color:var(--accent-strong);font-weight:700">nova autorização</a>`:(autEdit?`Editando <b>${esc(autEdit)}</b>`:"Prévia ao vivo do documento");}
@@ -1950,7 +1953,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v90";window.APPV=APPV;
+const APPV="v91";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
