@@ -1257,7 +1257,7 @@ VIEWS.relatorios=function(){
 
 /* ---------- Acesso ao Pontal ---------- */
 VIEWS.pontal=function(){
-  return `<div class="stat-row" id="autStats"></div><div class="grid">${verifyCardHTML()}${autSection()}</div>`;
+  return `<div class="stat-row" id="autStats"></div><div class="grid">${topSearch("autQ","Buscar autorização por número, nome, placa ou código",AQ)}${verifyCardHTML()}${autSection()}</div>`;
 };
 VIEWS.pontal.after=function(v){ autBind(v); bindVerify(v) };
 
@@ -1384,6 +1384,10 @@ function findAuthsByName(q){const k=noAcc(String(q||"")).toLowerCase().trim();if
 function findAuthByCode(q){q=String(q||"").trim().toUpperCase();if(!q)return null;const n=normPlaca(q);
   const all=[...AUT.map(a=>[a,"Acesso ao Pontal"]),...TL.map(a=>[a,"Trânsito Livre"])];
   return all.find(([a])=>a.code.toUpperCase()===q||a.num===q)||all.filter(([a])=>a.placa===n).sort((x,y)=>(autIsValid(y[0])-autIsValid(x[0]))||(y[0].ate>x[0].ate?1:-1))[0]||null}
+let AQ="",TQ="";
+const topSearch=(id,ph,val)=>`<section class="card s12" style="padding:12px 16px"><label class="field" style="display:flex;width:100%"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="${id}" placeholder="${ph}" value="${esc(val)}" style="width:100%" autocomplete="off"></label></section>`;
+const qMatch=(a,q)=>!q||noAcc([a.num,a.nome,a.placa,a.veic,a.fin,a.evento,a.praia,a.code].join(" ")).toLowerCase().includes(noAcc(q.trim()).toLowerCase());
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="autQ"){AQ=t.value;autTable()}else if(t&&t.id==="tlQ"){TQ=t.value;tlTable()}});
 function verifyCardHTML(){return `<section class="card s12"><div class="card-h"><div><h2>Conferir autorização</h2><p>Pesquise pelo nome do motorista, pela placa, pelo número ou pelo código do QR (ex.: P1-AB12CD ou TL-AB12CD) para ver a situação atual</p></div></div>
   <form class="vf" autocomplete="off" style="display:flex;gap:10px;flex-wrap:wrap"><input class="vf-in" placeholder="Nome, placa, nº ou código" style="flex:1;min-width:180px;font-family:var(--f-mono);letter-spacing:.08em;"><button class="btn pri" type="submit">${I(IC.check)}Conferir</button></form><div class="vf-out" style="margin-top:12px"></div></section>`}
 function openFound(num,tl){const want=tl?"transito":"pontal";if(tl)tlSel=num;else autSel=num;
@@ -1416,7 +1420,7 @@ function autRowsHTML(list,valid){
 }
 function autTable(){
   if(!$("#autValid")) return;
-  const v=sortList(AUT.filter(autIsValid),"aut"), n=sortList(AUT.filter(a=>!autIsValid(a)),"aut");
+  const v=sortList(AUT.filter(a=>autIsValid(a)&&qMatch(a,AQ)),"aut"), n=sortList(AUT.filter(a=>!autIsValid(a)&&qMatch(a,AQ)),"aut");
   $("#autValid").innerHTML=sortBar("aut")+autRowsHTML(v,true); $("#autInvalid").innerHTML=autRowsHTML(n,false);restoreArmed();
   $("#autVc").textContent=v.length+(v.length===1?" válida":" válidas"); $("#autIc").textContent=n.length+(n.length===1?" não válida":" não válidas");
   const soon=v.filter(a=>autStatus(a)==="Ativa"&&(new Date(a.ate+"T23:59:59")-new Date())/DAY<=7).length;
@@ -1717,7 +1721,7 @@ function tlRowsHTML(list,valid){
 }
 function tlTable(){
   if(!$("#tlValid")) return;
-  const v=sortList(TL.filter(autIsValid),"tl"), n=sortList(TL.filter(a=>!autIsValid(a)),"tl");
+  const v=sortList(TL.filter(a=>autIsValid(a)&&qMatch(a,TQ)),"tl"), n=sortList(TL.filter(a=>!autIsValid(a)&&qMatch(a,TQ)),"tl");
   $("#tlValid").innerHTML=sortBar("tl")+tlRowsHTML(v,true); $("#tlInvalid").innerHTML=tlRowsHTML(n,false);restoreArmed();
   $("#tlVc").textContent=v.length+(v.length===1?" válida":" válidas"); $("#tlIc").textContent=n.length+(n.length===1?" não válida":" não válidas");
   const soon=v.filter(a=>autStatus(a)==="Ativa"&&(new Date(a.ate+"T23:59:59")-new Date())/DAY<=7).length;
@@ -1736,7 +1740,7 @@ async function saveTlPDF(num,btn){
 VIEWS.transito=function(){
   const de=dISO(new Date()), ate=dISO(new Date(NOW.getFullYear(),NOW.getMonth()+2,NOW.getDate()));
   return `<div class="stat-row" id="tlStats"></div><div class="grid">
-    ${verifyCardHTML()}
+    ${topSearch("tlQ","Buscar autorização por número, nome, placa ou código",TQ)}${verifyCardHTML()}
   <section class="card s4"><div class="card-h"><div><h2>Nova autorização</h2><p>Circulação livre de veículo a serviço da Prefeitura</p></div></div>
     <form class="aut-form" id="tlForm" autocomplete="off">
       <label class="full">Motorista / responsável<input id="tNome" required placeholder="Nome completo"></label>
@@ -1947,7 +1951,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v87";window.APPV=APPV;
+const APPV="v88";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2190,7 +2194,7 @@ const snapQua=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"
 const diffQua=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 VIEWS.quadriciclo=function(){
   const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
-  return `<div class="stat-row" id="quaStats"></div><div class="grid">
+  return `<div class="stat-row" id="quaStats"></div><div class="grid">${topSearch("quaQ","Buscar processo, nome ou CADASTUR",QF.q)}
   <section class="card s4"><div class="card-h"><div><h2 id="quaFormT">Novo processo</h2><p>Cadastre o processo e o QR de identificação é gerado</p></div></div>
     <form class="aut-form" id="quaForm" autocomplete="off">
       <label>Nº do processo<input id="qProc" required placeholder="0000-2026"></label>
@@ -2205,8 +2209,7 @@ VIEWS.quadriciclo=function(){
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
-    <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
-      <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="quaQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(QF.q)}" style="width:100%"></label><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
+    <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="quaRevN">0</span></div><div id="quaRevRows"></div></section></div>`;
 };
@@ -2355,7 +2358,7 @@ const snapBug=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"
 const diffBug=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 VIEWS.buggy=function(){
   const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
-  return `<div class="stat-row" id="bugStats"></div><div class="grid">
+  return `<div class="stat-row" id="bugStats"></div><div class="grid">${topSearch("bugQ","Buscar processo, nome ou CADASTUR",BF.q)}
   <section class="card s4"><div class="card-h"><div><h2 id="bugFormT">Novo processo</h2><p>Cadastre o processo e o QR de identificação é gerado</p></div></div>
     <form class="aut-form" id="bugForm" autocomplete="off">
       <label>Nº do processo<input id="qProc" required placeholder="0000-2026"></label>
@@ -2369,8 +2372,7 @@ VIEWS.buggy=function(){
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="bugMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="bugPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="bugPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="bugPrev"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Processos de buggy</h2><p>Selo redondo de 8 cm com QR para colar no buggy. Clique em uma linha para ver a etiqueta</p></div></div>
-    <div class="toolbar"><div class="chips" id="bugChips">${["Todos",...BSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div>
-      <label class="field" style="flex:1 1 200px"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="bugQ" placeholder="Buscar processo, nome ou CADASTUR" value="${esc(BF.q)}" style="width:100%"></label><button class="btn" id="bugPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="bugPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
+    <div class="toolbar"><div class="chips" id="bugChips">${["Todos",...BSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div><button class="btn" id="bugPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="bugPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="bugRows"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="bugRevN">0</span></div><div id="bugRevRows"></div></section></div>`;
 };
