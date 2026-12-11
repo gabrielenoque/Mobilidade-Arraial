@@ -1963,7 +1963,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v94";window.APPV=APPV;
+const APPV="v95";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2580,8 +2580,10 @@ function docPrompt(d){
   f("Assunto",d.ass);f("Origem do pedido",d.orig);f("Local",d.local);f("Interessado",d.inter);f("Processo",d.proc);
   f("O que foi pedido e os fatos",d.fatos);if(String(d.sol||"").trim())L.push("TEXTO DA SOLICITAÇÃO (colado pelo servidor; é a fonte principal dos fatos):\n"+String(d.sol).trim().slice(0,30000));f("Manifestação da Secretaria",d.man);f("Condicionantes e recomendações",d.cond);f("Encaminhar o processo para",d.enc);
   const dicas=String(DOCCFG[d.tipo]||"").trim();
+  const prev=DOCS.filter(x=>x.tipo===d.tipo&&x.id!==docSt.edit&&String(x.texto||"").length>250).sort((a,b)=>(b.atualizado||b.criado||0)-(a.atualizado||a.criado||0)).slice(0,3);
+  const prevTxt=prev.length?"\n\nDOCUMENTOS DESTE TIPO JÁ EMITIDOS PELA SECRETARIA NO SISTEMA (siga a mesma estrutura, as mesmas seções e a mesma linguagem; NÃO copie os fatos deles):\n"+prev.map((x,i)=>`--- Documento ${i+1}${x.ass?" (assunto: "+x.ass+")":""} ---\n`+String(x.texto).trim().slice(0,3500)).join("\n\n"):"";
   const dados=(dicas?"DICAS PERMANENTES DA SECRETARIA PARA ESTE TIPO DE DOCUMENTO (siga sempre, salvo se o pedido adicional do servidor disser o contrário):\n"+dicas.split("\n").map(x=>"- "+x).join("\n")+"\n\n":"")+"DADOS DO CASO\n"+(L.join("\n")||"(nenhum dado informado)");
-  const extra=d.extra.trim()?"\n\nPEDIDO ADICIONAL DO SERVIDOR: "+d.extra.trim():"";
+  const extra=(prevTxt||"")+(d.extra.trim()?"\n\nPEDIDO ADICIONAL DO SERVIDOR: "+d.extra.trim():"");
   if(d.tipo==="pt") return `Redija o corpo de um PARECER TÉCNICO, seguindo exatamente a estrutura, o tom e a extensão dos exemplos reais abaixo.
 Estrutura: "I. RELATÓRIO" (1 parágrafo, começando por "O presente Parecer Técnico tem por objeto a análise..."), "II. FUNDAMENTAÇÃO" (2 a 3 parágrafos; use "Considerando..." quando couber) e "III. CONCLUSÃO" (começando por "Diante do exposto, esta Secretaria de Mobilidade Urbana manifesta-se **FAVORAVELMENTE**", "**FAVORAVELMENTE, com condicionantes,**" ou "**DESFAVORAVELMENTE**", conforme a manifestação informada). Condicionantes e recomendações entram na conclusão, em parágrafo começando por "Recomenda-se" ou como itens "a)", "b)", um por linha. Se houver órgão para encaminhar, termine com a linha "Encaminha-se à **[órgão]** para ciência e adoção de medidas cabíveis." Se não houver, não escreva encaminhamento.
 
@@ -2612,10 +2614,18 @@ async function docModel(m,json){const key=m+(json?"|json":"");
     if(APPCHECK_SITE_KEY){const C=await import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app-check.js`);C.initializeAppCheck(app,{provider:new C.ReCaptchaV3Provider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true})}}
   const ai=M.getAI(app,{backend:new M.GoogleAIBackend()});
   return _gm[key]=json?M.getGenerativeModel(ai,{model:m,generationConfig:{temperature:.1,maxOutputTokens:2048,responseMimeType:"application/json"}})
-    :M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:4096}});
+    :M.getGenerativeModel(ai,{model:m,systemInstruction:DOC_SYS,generationConfig:{temperature:.35,maxOutputTokens:16384}});
 }
 /* Tenta os modelos em rodízio; se o Google estiver sobrecarregado, espera e tenta de novo (3 s, 8 s, 15 s) */
-const docOverload=e=>/OVERLOADED|\b50[0-4]\b|\b429\b|UNAVAILABLE|INTERNAL|try again later|high demand|parse-failed|Failed to parse|texto vazio|network|Failed to fetch/i.test(String(e&&e.message||e));
+/* O texto só vale se vier inteiro: parecer com conclusão e manifestação, terminando com ponto final */
+function docIncomplete(tipo,out,fin){const t=docClean(out).replace(/\*\*/g,"").trim();
+  if(fin==="MAX_TOKENS")return "limite de tamanho do Gemini";
+  if(fin&&!/^(STOP|FINISH_REASON_UNSPECIFIED)$/.test(fin))return "parou por "+fin;
+  if(!/[.!?)\]:;]$/.test(t))return "terminou no meio da frase";
+  if(tipo==="pt"&&!(/FUNDAMENTA/i.test(t)&&/CONCLUS/i.test(t)))return "faltaram seções do parecer";
+  if(!/manifesta-se|NADA A OPOR/i.test(t))return "faltou a manifestação";
+  return ""}
+const docOverload=e=>/OVERLOADED|\b50[0-4]\b|\b429\b|UNAVAILABLE|INTERNAL|try again later|high demand|parse-failed|Failed to parse|texto vazio|incompleto|network|Failed to fetch/i.test(String(e&&e.message||e));
 const docFatal=e=>/App Check|API.?key|SERVICE_DISABLED|has not been used|is disabled/i.test(String(e&&e.message||e));
 /* Rodízio entre modelos: se um estiver sobrecarregado, passa na hora para o próximo; só espera (3, 8, 15 s) depois de tentar todos */
 async function docTry(models,fn,waits,onWait,onSwitch){const errs=[],dead=new Set();
@@ -2875,18 +2885,21 @@ async function docGen(fromImport){
   if(!fromImport&&!d.ass&&(d.sol.trim()||docSt.file)){await docExtract(true);if(docSt.busy)return;d=docData()}
   docSt.busy=true;btn.disabled=true;btn.classList.add("busy");btn.querySelector("span").textContent="Gemini redigindo…";docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.");
   const models=[...new Set([d.model||DOC_MODELS[0],...DOC_MODELS])];let err=null,used="",errs=[];
-  let tries=0;
+  let tries=0,partial="";
   try{const res=await docTry(models,async(m,r)=>{let out="";const stream=!tries++;
       const gm=await docModel(m),parts=docParts(docPrompt(d)+(docSt.file?DOC_FILE_NOTE:""));
+      let fin="";
       if(stream){const st=await gm.generateContentStream(parts);
-        for await(const ch of st.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;ta.value=docClean(out);docRenderSoon()}}}
-      else{const rr=await gm.generateContent(parts);out=rr.response.text()}
+        for await(const ch of st.stream){let t="";try{t=ch.text()}catch(_){}if(t){out+=t;ta.value=docClean(out);docRenderSoon()}}
+        try{const fr=await st.response;fin=fr&&fr.candidates&&fr.candidates[0]&&fr.candidates[0].finishReason||""}catch(_){}}
+      else{const rr=await gm.generateContent(parts);out=rr.response.text();fin=rr.response.candidates&&rr.response.candidates[0]&&rr.response.candidates[0].finishReason||""}
       if(!out.trim())throw new Error("O Gemini devolveu um texto vazio");
+      const inc=docIncomplete(d.tipo,out,fin);if(inc){partial=out;throw new Error("Texto incompleto ("+inc+")")}
       ta.value=docClean(out);return out},[0,3,8,15],docWaitMsg,(m,n)=>{if(n)docMsg(`O modelo anterior estava sobrecarregado. Tentando com <b>${esc(m)}</b>…`);else docMsg("Gerando o texto. Ele aparece no campo ao lado enquanto é escrito.")});used=res.m}
   catch(e){err=e;errs=e.errs||[e]}
   docSt.busy=false;btn.disabled=false;btn.classList.remove("busy");btn.querySelector("span").textContent="Redigir com Gemini";
-  if(err){docMsg(docErr(err,errs),1);return}
-  docRender();docMsg((used!==models[0]?`O modelo principal (${esc(models[0])}) estava sobrecarregado, então usei o reserva <b>${esc(used)}</b>. Na próxima vez o app tenta o principal primeiro. `:"")+`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção e corrija o que for preciso. Depois use <b>Copiar texto para o SEI</b>, ou baixe em Word ou PDF. Procure por [COMPLETAR] no texto.`);
+  if(err){if(partial)ta.value=docClean(partial);docMsg((partial?"<b>Atenção: o texto do Gemini veio incompleto e não deve ser usado assim.</b> Clique em Redigir com Gemini de novo. ":"")+docErr(err,errs),1);return}
+  docRender();docMsg((used!==models[0]?`O modelo principal (${esc(models[0])}) falhou (sobrecarregado ou texto incompleto), então usei o reserva <b>${esc(used)}</b>. Na próxima vez o app tenta o principal primeiro. `:"")+`Texto redigido pelo Gemini (${esc(used)}). Leia com atenção e corrija o que for preciso. Depois use <b>Copiar texto para o SEI</b>, ou baixe em Word ou PDF. Procure por [COMPLETAR] no texto.`);
   logAct("Documentos","Redigiu com Gemini",DOCT[d.tipo].short+" "+docNumFull(d),d.ass)}
 function docSave(){const d=docData();
   if(d.num&&!/^\d+$/.test(d.num)){toast("O número deve ter só algarismos");$("#dMore").open=true;$("#dNum").focus();return}
