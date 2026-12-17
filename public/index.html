@@ -251,6 +251,12 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 .meta dd{margin:2px 0 0;font-weight:600}
 .modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);width:min(600px,calc(100% - 32px));max-height:calc(100% - 40px);overflow:auto;background:var(--surface-solid);border:1px solid var(--line-strong);border-radius:18px;z-index:70;opacity:0;pointer-events:none;transition:all .2s;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
 .modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.qoc-b{gap:5px}.qoc-b svg{flex:none}.qoc-b.has{border-color:#DC2626;background:rgba(220,38,38,.12);color:#DC2626;font-weight:800}
+.qoc-tag{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:11.5px;font-weight:800;color:#DC2626}
+tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
+.qoc-it{border:1px solid rgba(220,38,38,.35);border-left:4px solid #DC2626;border-radius:10px;padding:10px 12px;display:grid;gap:4px;background:rgba(220,38,38,.06)}
+.qoc-it .qoc-d{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#DC2626}
+.qoc-it p{margin:0;font-size:13.5px;white-space:pre-wrap;word-break:break-word}.qoc-it small{font-size:11px;color:var(--muted)}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .form label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .form .full{grid-column:1/-1}
@@ -1863,7 +1869,7 @@ async function savePDF(id,btn){
   finally{btn&&(btn.disabled=false)}
 }
 
-function closeAll(){["#drawer","#modal","#scrim"].forEach(s=>$(s).classList.remove("on"));$("#app").classList.remove("open")}
+function closeAll(){["#drawer","#modal","#scrim","#qocModal"].forEach(s=>{const x=$(s);if(x)x.classList.remove("on")});$("#app").classList.remove("open")}
 
 /* ================= Nova OS ================= */
 function openNew(){
@@ -1963,7 +1969,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v97";window.APPV=APPV;
+const APPV="v98";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2202,7 +2208,7 @@ const quaOk=v=>String(v||"").trim().toLowerCase()==="ok";
 const quaKey=p=>String(p).replace(/[^A-Za-z0-9_-]/g,"-");
 function quaDraft(){const f=id=>$(id)?$(id).value:"";const p=f("#qProc").trim();
   return {proc:p,num:p,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:fmtCnpj(f("#qCad")),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),placa:"",code:quaDraft.code||(quaDraft.code=autCode("QD")),emitida:Date.now(),draft:true}}
-const snapQua=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.revogada?"Revogada":a.obs,"Apólices":a.apolices,"Certificados":a.certificados,"Regularidade fiscal":a.regfiscal,"DANF-E":a.danfe,"Código QR":a.code});
+const snapQua=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,"Situação":a.revogada?"Revogada":a.obs,"Apólices":a.apolices,"Certificados":a.certificados,"Regularidade fiscal":a.regfiscal,"DANF-E":a.danfe,"Código QR":a.code,"Observações":(a.ocorr||[]).length});
 const diffQua=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])}));
 VIEWS.quadriciclo=function(){
   const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
@@ -2234,7 +2240,7 @@ function quaTable(){
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
   document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:QUA.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
-  const qRow=a=>`<tr data-qua="${esc(a.proc)}"><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div></td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap">${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
+  const qRow=a=>`<tr data-qua="${esc(a.proc)}"${(a.ocorr||[]).length?' class="qoc-row"':""}><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div>${(a.ocorr||[]).length?`<div class="qoc-tag">${QOC_IC(13)}${a.ocorr.length} observaç${a.ocorr.length>1?"ões":"ão"} · última ${esc(dBRs(a.ocorr[0].data))}</div>`:""}</td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap"><button class="btn sm qoc-b${(a.ocorr||[]).length?" has":""}" data-quaoc="${esc(a.proc)}" title="Observação: registrar o que o requerente fez">${QOC_IC(16)}${(a.ocorr||[]).length||""}</button> ${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
   const rl=sortList(QUA.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"qua");
   const rr=$("#quaRevRows");if(rr){$("#quaRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
   el.innerHTML=sortBar("qua")+(list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(QF.page*per,QF.page*per+per).map(qRow).join("")}</tbody></table></div>
@@ -2251,6 +2257,38 @@ function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;qua
   const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
   if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
   quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
+/* Observações (ocorrências) do quadriciclo: triângulo vermelho, motivo + data */
+const QOC_IC=n=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M12 2.6 1.4 21.2h21.2z" fill="#DC2626" stroke="#DC2626" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v5.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.4" fill="#fff"/></svg>`;
+const hojeISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let qocProc=null;
+function qocOpen(p){const a=QUA.find(x=>x.proc===p);if(!a)return;qocProc=p;
+  let m=$("#qocModal");
+  if(!m){m=document.createElement("div");m.className="modal";m.id="qocModal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m);
+    m.addEventListener("submit",e=>{e.preventDefault();qocSave()});
+    m.addEventListener("click",e=>{const d=e.target.closest("[data-qocdel]");if(d){if(!armDelete(d))return;qocDel(d.dataset.qocdel)}})}
+  m.innerHTML=`<form id="qocForm" style="padding:22px 24px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+      <div style="display:flex;gap:12px;align-items:center">${QOC_IC(34)}<div><div class="eyebrow">Observação · Processo ${esc(a.proc)}</div><h2 style="font-size:19px;margin-top:2px">${esc(a.nome||"Requerente")}</h2></div></div>
+      <button type="button" class="iconbtn" data-close aria-label="Fechar"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="form">
+      <label>Data do ocorrido<input type="date" id="qocData" required value="${hojeISO()}"></label>
+      <label class="full">Motivo / o que ele fez<textarea id="qocMot" required placeholder="Descreva o que aconteceu"></textarea></label>
+    </div>
+    <button class="btn pri" type="submit" style="justify-content:center">${I(IC.check)}Salvar observação</button>
+    <div><div class="eyebrow" style="margin-bottom:8px">Histórico de observações (${(a.ocorr||[]).length})</div>
+      <div style="display:grid;gap:8px">${(a.ocorr||[]).length?a.ocorr.map(o=>`<div class="qoc-it"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}</span><button type="button" class="btn sm ghost danger" data-qocdel="${esc(o.id)}">Excluir</button></div><p>${esc(o.motivo)}</p><small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada.</div>`}</div></div></form>`;
+  m.classList.add("on");$("#scrim").classList.add("on");setTimeout(()=>{const t=$("#qocMot");if(t)t.focus()},60)}
+function qocSave(){const a=QUA.find(x=>x.proc===qocProc);if(!a)return;
+  const data=$("#qocData").value,motivo=$("#qocMot").value.trim();
+  if(!data||!motivo){toast("Informe a data e o motivo");return}
+  const o={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),data,motivo,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
+  a.ocorr=[o,...(a.ocorr||[])].sort((x,y)=>String(y.data).localeCompare(String(x.data))||y.em-x.em);
+  dbSet("qua",quaKey(a.proc),a);logAct("Quadriciclo","Registrou observação",a.proc,a.nome+" · "+dBRs(data)+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Motivo":motivo}});
+  quaTable();qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
+function qocDel(id){const a=QUA.find(x=>x.proc===qocProc);if(!a||!a.ocorr)return;const o=a.ocorr.find(x=>x.id===id);if(!o)return;
+  a.ocorr=a.ocorr.filter(x=>x.id!==id);dbSet("qua",quaKey(a.proc),a);
+  logAct("Quadriciclo","Excluiu observação",a.proc,a.nome+" · "+dBRs(o.data)+" · "+o.motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(o.data),"Motivo":o.motivo}});
+  quaTable();qocOpen(a.proc);toast("Observação excluída")}
 function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;quaDownload([a,a],"Etiqueta Quadriciclo "+a.proc,btn)}
 
 let quaPrintList=null;
@@ -2352,6 +2390,7 @@ VIEWS.quadriciclo.after=function(v){
     const pr=e.target.closest("[data-quaprint]");if(pr){e.stopPropagation();quaSel=pr.dataset.quaprint;const a=QUA.find(x=>x.proc===quaSel);quaPrintList=[a,a];quaPreview();setTimeout(()=>window.print(),250);return}
     const rv=e.target.closest("[data-quarev]");if(rv){e.stopPropagation();const a=QUA.find(x=>x.proc===rv.dataset.quarev);if(!a)return;a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Revogou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:a.obs,d:"Revogada"}],snapshot:snapQua(a)});quaTable();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" revogada");return}
     const ra=e.target.closest("[data-quareat]");if(ra){e.stopPropagation();const a=QUA.find(x=>x.proc===ra.dataset.quareat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Reativou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:"Revogada",d:a.obs}],snapshot:snapQua(a)});quaTable();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" reativada");return}
+    const oc=e.target.closest("[data-quaoc]");if(oc){e.stopPropagation();qocOpen(oc.dataset.quaoc);return}
     const ed=e.target.closest("[data-quaedit]");if(ed){e.stopPropagation();quaEditOn(ed.dataset.quaedit);return}
     const pb=e.target.closest("[data-quapdf]");if(pb){e.stopPropagation();saveQuaPDF(pb.dataset.quapdf,pb);return}
     const dl=e.target.closest("[data-quadel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=QUA.findIndex(x=>x.proc===dl.dataset.quadel);if(i<0)return;const a=QUA[i];QUA.splice(i,1);fbPush(a,true);dbDel("qua",quaKey(a.proc));logAct("Quadriciclo","Excluiu processo",a.proc,a.nome,null,{snapshot:snapQua(a)});if(quaSel===a.proc){quaSel=null}quaTable();quaPreview();toast("Processo "+a.proc+" excluído");return}
