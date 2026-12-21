@@ -1973,7 +1973,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v102";window.APPV=APPV;
+const APPV="v103";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2230,7 +2230,7 @@ VIEWS.quadriciclo=function(){
     <div style="display:grid;gap:8px;margin-top:12px"><button class="btn" id="quaImpBtn" type="button">${I(IC.dl)}Importar planilha (.xlsx)</button><input type="file" id="quaFile" accept=".xlsx,.xls,.csv" hidden><div class="t2" id="quaImpMsg" style="font-size:12px"></div></div></section>
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
-  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para abrir o processo em uma nova aba</p></div></div>
+  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para abrir o processo</p></div></div>
     <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}<button class="chip qoc-chip" data-k="Obs" title="Só licenças com observações">${QOC_IC(13)}Com observações <b>0</b></button></div><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="quaRevN">0</span></div><div id="quaRevRows"></div></section></div>`;
@@ -2372,7 +2372,7 @@ async function qocPDF(p,id,btn){const a=QUA.find(x=>x.proc===p),o=a&&(a.ocorr||[
   catch(e){toast("Não consegui gerar o PDF ("+(e&&e.message||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
 /* Página de um processo de quadriciclo (abre em nova aba: #qua/<processo>) */
-let quaPageProc=null;
+let quaPageProc=null,quaBackY=null;
 const quaURL=p=>location.pathname+location.search+"#qua/"+encodeURIComponent(p);
 function quaRefresh(){quaTable();if(String(location.hash).startsWith("#qua/"))route(true)}
 function quaRevoke(a){a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Revogou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:a.obs,d:"Revogada"}],snapshot:snapQua(a)});quaRefresh();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" revogada")}
@@ -2385,7 +2385,7 @@ VIEWS.quaproc=function(){
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 4px 4px 0">${l}: ${esc(v||"—")}</span>`;
   const quem=(e,t)=>e?esc(e)+(t?" em "+new Date(t).toLocaleString("pt-BR"):""):"—";
   return `<div class="grid">
-  <section class="card s12"><div class="card-h" style="align-items:flex-start;flex-wrap:wrap;gap:12px"><div><div class="eyebrow">Licença de quadriciclo · processo</div><h2 style="font-size:24px;margin-top:4px">${esc(a.proc)} <span class="pill ${pc}" style="vertical-align:middle;margin-left:6px">${esc(st)}</span>${L.length?` <span class="pill p-crit" style="vertical-align:middle">${QOC_IC(12)} ${L.length} observaç${L.length>1?"ões":"ão"}</span>`:""}</h2><p style="font-size:15px;font-weight:700;color:var(--fg);margin-top:4px">${esc(a.nome)}</p></div>
+  <section class="card s12"><div class="card-h" style="align-items:flex-start;flex-wrap:wrap;gap:12px"><div><a href="#quadriciclo" class="btn sm" style="margin-bottom:10px"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Voltar à lista</a><div class="eyebrow">Licença de quadriciclo · processo</div><h2 style="font-size:24px;margin-top:4px">${esc(a.proc)} <span class="pill ${pc}" style="vertical-align:middle;margin-left:6px">${esc(st)}</span>${L.length?` <span class="pill p-crit" style="vertical-align:middle">${QOC_IC(12)} ${L.length} observaç${L.length>1?"ões":"ão"}</span>`:""}</h2><p style="font-size:15px;font-weight:700;color:var(--fg);margin-top:4px">${esc(a.nome)}</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn qoc-b${L.length?" has":""}" id="qpOc">${QOC_IC(16)}Registrar observação</button><button class="btn" id="qpPrint">Imprimir etiqueta</button><button class="btn" id="qpPdf">${I(IC.dl)}PDF da etiqueta</button>${a.revogada?`<button class="btn" id="qpReat">Reativar</button>`:`<button class="btn danger" id="qpRev">Revogar</button>`}</div></div>
     <dl class="meta" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${kv("Processo",dd(a.proc))}${kv("Requerente",dd(a.nome))}${kv("CADASTUR (CNPJ)",a.cadastur?esc(fmtCnpj(a.cadastur)):"—")}${kv("Situação",esc(st))}${kv("Código do selo (QR)",dd(a.code))}${kv("Cadastrado por",quem(a.criadoNome||a.criadoPor,a.emitida))}${a.editadoPor?kv("Última edição",quem(a.editadoPor,a.editadoEm)):""}${a.revogada?kv("Revogada por",quem(a.revogadoPor,a.revogadoEm)):""}</dl>
     <div style="margin-top:14px"><div class="eyebrow" style="margin-bottom:6px">Documentos</div>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</div></section>
@@ -2511,8 +2511,8 @@ VIEWS.quadriciclo.after=function(v){
     const ed=e.target.closest("[data-quaedit]");if(ed){e.stopPropagation();quaEditOn(ed.dataset.quaedit);return}
     const pb=e.target.closest("[data-quapdf]");if(pb){e.stopPropagation();saveQuaPDF(pb.dataset.quapdf,pb);return}
     const dl=e.target.closest("[data-quadel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=QUA.findIndex(x=>x.proc===dl.dataset.quadel);if(i<0)return;const a=QUA[i];QUA.splice(i,1);fbPush(a,true);dbDel("qua",quaKey(a.proc));logAct("Quadriciclo","Excluiu processo",a.proc,a.nome,null,{snapshot:snapQua(a)});if(quaSel===a.proc){quaSel=null}quaTable();quaPreview();toast("Processo "+a.proc+" excluído");return}
-    const row=e.target.closest("[data-qua]");if(row){if(e.target.closest("button,a,input,select"))return;window.open(quaURL(row.dataset.qua),"_blank");return}});
-  quaTable();quaPreview()};
+    const row=e.target.closest("[data-qua]");if(row){if(e.target.closest("button,a,input,select"))return;quaBackY=window.scrollY;location.hash="qua/"+encodeURIComponent(row.dataset.qua);return}});
+  quaTable();quaPreview();if(quaBackY!=null){const y=quaBackY;quaBackY=null;requestAnimationFrame(()=>window.scrollTo(0,y))}};
 
 /* ===== Licença de Buggy: um QR de identificação por processo ===== */
 const BUG=[]; let bugSel=null, bugEdit=null;
