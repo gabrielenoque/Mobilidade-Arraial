@@ -256,6 +256,7 @@ td .t2{font-size:12px;color:var(--muted);white-space:nowrap}
 tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
 .qoc-it{border:1px solid rgba(220,38,38,.35);border-left:4px solid #DC2626;border-radius:10px;padding:10px 12px;display:grid;gap:4px;background:rgba(220,38,38,.06)}
 .qoc-it .qoc-d{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#DC2626}
+.qoc-chip{display:inline-flex;align-items:center;gap:5px;border-color:rgba(220,38,38,.55)!important;color:#DC2626!important;font-weight:700}.qoc-chip.on{background:#DC2626!important;color:#fff!important;border-color:#DC2626!important}.qoc-chip.on svg path:first-child{fill:#fff;stroke:#fff}.qoc-chip.on svg path:last-child{stroke:#DC2626}.qoc-chip.on svg circle{fill:#DC2626}
 .qoc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.qoc-g:empty{display:none}.qoc-th{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}.qoc-th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}.qoc-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .qoc-it p{margin:0;font-size:13.5px;white-space:pre-wrap;word-break:break-word}.qoc-it small{font-size:11px;color:var(--muted)}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -1970,7 +1971,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v100";window.APPV=APPV;
+const APPV="v101";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2228,7 +2229,7 @@ VIEWS.quadriciclo=function(){
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
-    <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}</div><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
+    <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}<button class="chip qoc-chip" data-k="Obs" title="Só licenças com observações">${QOC_IC(13)}Com observações <b>0</b></button></div><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="quaRevN">0</span></div><div id="quaRevRows"></div></section></div>`;
 };
@@ -2237,9 +2238,9 @@ function quaStats(){const el=$("#quaStats");if(!el)return;const c=k=>QUA.filter(
 function quaTable(){
   const el=$("#quaRows");if(!el)return;
   const q=noAcc(QF.q.trim()).toLowerCase();
-  const list=QF.cur=sortList(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||a.obs===QF.st)&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"qua");
+  const list=QF.cur=sortList(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||(QF.st==="Obs"?(a.ocorr||[]).length>0:a.obs===QF.st))&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"qua");
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
-  document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:QUA.filter(a=>a.obs===k).length});
+  document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:k==="Obs"?QUA.filter(a=>!a.revogada&&(a.ocorr||[]).length).length:QUA.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
   const qRow=a=>`<tr data-qua="${esc(a.proc)}"${(a.ocorr||[]).length?' class="qoc-row"':""}><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div>${(a.ocorr||[]).length?`<div class="qoc-tag">${QOC_IC(13)}${a.ocorr.length} observaç${a.ocorr.length>1?"ões":"ão"} · última ${esc(dBRs(a.ocorr[0].data))}</div>`:""}</td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap"><button class="btn sm qoc-b${(a.ocorr||[]).length?" has":""}" data-quaoc="${esc(a.proc)}" title="Observação: registrar o que o requerente fez">${QOC_IC(16)}${(a.ocorr||[]).length||""}</button> ${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
   const rl=sortList(QUA.filter(a=>a.revogada&&(!q||noAcc([a.proc,a.nome,a.cadastur].join(" ")).toLowerCase().includes(q))),"qua");
