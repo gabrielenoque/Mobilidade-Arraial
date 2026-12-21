@@ -1052,15 +1052,17 @@ function renderNav(cur){
 const VIEWS={};
 function route(quiet){
   if(!SESS.me) return;
-  let id=(location.hash||"#dashboard").slice(1); if(!VIEWS[id]) id="dashboard";
-  const r=ROUTES.find(x=>x.id===id);
-  renderNav(id); $("#crumbTitle").textContent=r.n; $("#crumbSec").textContent=r.sec;
+  let id=(location.hash||"#dashboard").slice(1);
+  {const m=id.match(/^qua\/(.+)$/);if(m){try{quaPageProc=decodeURIComponent(m[1])}catch(_){quaPageProc=m[1]}id="quaproc"}}
+  if(!VIEWS[id]) id="dashboard";
+  const r=ROUTES.find(x=>x.id===(id==="quaproc"?"quadriciclo":id));
+  renderNav(id==="quaproc"?"quadriciclo":id); $("#crumbTitle").textContent=r.n; $("#crumbSec").textContent=r.sec;
   const v=$("#view"); v.classList.remove("enter"); if(!quiet){void v.offsetWidth; v.classList.add("enter")}
   /* Crédito fixo — não alterar sem pedido explícito de Gabriel Enoque */
   v.innerHTML=VIEWS[id]()+`<div class="foot">Gestão Urbana OS</div>`;
   bindHover(v); if(VIEWS[id].after) VIEWS[id].after(v);
   if(!quiet) closeAll();
-  document.title=(id==="dashboard"?"":r.n+" · ")+"Gestão Urbana OS";
+  document.title=(id==="dashboard"?"":id==="quaproc"?"Processo "+quaPageProc+" · ":r.n+" · ")+"Gestão Urbana OS";
   if(!quiet) window.scrollTo(0,0);
 }
 
@@ -1685,7 +1687,7 @@ window.addEventListener("beforeprint",()=>{
   if(location.hash==="#buggy"){const L=bugPrintList||(bugSel&&BUG.find(x=>x.proc===bugSel)?[BUG.find(x=>x.proc===bugSel),BUG.find(x=>x.proc===bugSel)]:null);
     if(L){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
       pa.className="sheet";pa.innerHTML=L.map(x=>bugSticker(x)).join("");document.body.classList.add("has-print");return}}
-  if(location.hash==="#quadriciclo"){const L=quaPrintList||(quaSel&&QUA.find(x=>x.proc===quaSel)?[QUA.find(x=>x.proc===quaSel),QUA.find(x=>x.proc===quaSel)]:null);
+  if(location.hash==="#quadriciclo"||String(location.hash).startsWith("#qua/")){const L=quaPrintList||(quaSel&&QUA.find(x=>x.proc===quaSel)?[QUA.find(x=>x.proc===quaSel),QUA.find(x=>x.proc===quaSel)]:null);
     if(L){let pa=document.getElementById("printArea");if(!pa){pa=document.createElement("div");pa.id="printArea";document.body.appendChild(pa)}
       pa.className="sheet"+(QSM()==="rect"?" rect":"");pa.innerHTML=L.map(x=>quaSticker(x)).join("");document.body.classList.add("has-print");return}}
   const src=document.querySelector(location.hash==="#quadriciclo"?"#quaPrev .px":location.hash==="#transito"?"#tlPrev .px":"#autPrev .px");if(!src)return;
@@ -1940,7 +1942,7 @@ let refreshQ=0;
 function refreshData(){
   if(!SESS.me) return; cancelAnimationFrame(refreshQ);
   refreshQ=requestAnimationFrame(()=>{
-    renderNav((location.hash||"#dashboard").slice(1)); renderMe();
+    {const hh=(location.hash||"#dashboard").slice(1);renderNav(hh.startsWith("qua/")?"quadriciclo":hh)} renderMe();
     const h=(location.hash||"#dashboard").slice(1);
     if(h==="pontal"){autTable();if(autSel)autPreview();return}
     if(h==="transito"){tlTable();if(tlSel)tlPreview();return}
@@ -1971,7 +1973,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v101";window.APPV=APPV;
+const APPV="v102";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2228,7 +2230,7 @@ VIEWS.quadriciclo=function(){
     <div style="display:grid;gap:8px;margin-top:12px"><button class="btn" id="quaImpBtn" type="button">${I(IC.dl)}Importar planilha (.xlsx)</button><input type="file" id="quaFile" accept=".xlsx,.xls,.csv" hidden><div class="t2" id="quaImpMsg" style="font-size:12px"></div></div></section>
   <section class="card s8"><div class="card-h"><div><h2>Etiqueta de identificação</h2><p id="quaMode">Prévia ao vivo do documento</p></div><div style="display:flex;gap:8px"><button class="btn sm" id="quaPrintBtn">Imprimir etiqueta</button><button class="btn sm" id="quaPdfBtn">${I(IC.dl)}Baixar PDF</button></div></div>
     <div class="aut-scroll" id="quaPrev"></div></section>
-  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para ver a etiqueta</p></div></div>
+  <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para abrir o processo em uma nova aba</p></div></div>
     <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}<button class="chip qoc-chip" data-k="Obs" title="Só licenças com observações">${QOC_IC(13)}Com observações <b>0</b></button></div><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
     <div id="quaRows"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="quaRevN">0</span></div><div id="quaRevRows"></div></section></div>`;
@@ -2320,13 +2322,13 @@ async function qocSave(btn){const a=QUA.find(x=>x.proc===qocProc);if(!a)return;
     a.ocorr=[o,...(a.ocorr||[])].sort((x,y)=>String(y.data+(y.hora||"")).localeCompare(String(x.data+(x.hora||"")))||y.em-x.em);
     await dbSet("qua",quaKey(a.proc),a);
     logAct("Quadriciclo","Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length}});
-    qocNovas=[];quaTable();qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
+    qocNovas=[];quaRefresh();qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
   catch(e){toast("Não consegui salvar a observação ("+(e&&e.code||e&&e.message||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
 function qocDel(id){const a=QUA.find(x=>x.proc===qocProc);if(!a||!a.ocorr)return;const o=a.ocorr.find(x=>x.id===id);if(!o)return;
   a.ocorr=a.ocorr.filter(x=>x.id!==id);dbSet("qua",quaKey(a.proc),a);(o.fotos||[]).forEach(f=>{delete QOCF[f];dbDel("qocfoto",f)});
   logAct("Quadriciclo","Excluiu observação",a.proc,a.nome+" · "+dBRs(o.data)+" · "+o.motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(o.data),"Horário":o.hora||"—","Chassi":o.chassi||"—","Motivo":o.motivo,"Fotos":(o.fotos||[]).length}});
-  quaTable();qocOpen(a.proc,true);toast("Observação excluída")}
+  quaRefresh();qocOpen(a.proc,true);toast("Observação excluída")}
 async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.fiscal,o.matricula,o.por,o.em,...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
 async function qocPDF(p,id,btn){const a=QUA.find(x=>x.proc===p),o=a&&(a.ocorr||[]).find(x=>x.id===id);if(!o)return;
   if(!window.jspdf){toast("Gerador de PDF ainda carregando. Tente de novo em instantes");return}
@@ -2369,6 +2371,41 @@ async function qocPDF(p,id,btn){const a=QUA.find(x=>x.proc===p),o=a&&(a.ocorr||[
     toast(r.status==="saved"?"PDF da ocorrência salvo":"PDF enviado");logAct("Quadriciclo","Baixou PDF de ocorrência",a.proc,num+" · "+a.nome)}
   catch(e){toast("Não consegui gerar o PDF ("+(e&&e.message||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
+/* Página de um processo de quadriciclo (abre em nova aba: #qua/<processo>) */
+let quaPageProc=null;
+const quaURL=p=>location.pathname+location.search+"#qua/"+encodeURIComponent(p);
+function quaRefresh(){quaTable();if(String(location.hash).startsWith("#qua/"))route(true)}
+function quaRevoke(a){a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Revogou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:a.obs,d:"Revogada"}],snapshot:snapQua(a)});quaRefresh();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" revogada")}
+function quaReactivate(a){a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Reativou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:"Revogada",d:a.obs}],snapshot:snapQua(a)});quaRefresh();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" reativada")}
+VIEWS.quaproc=function(){
+  const a=QUA.find(x=>x.proc===quaPageProc);
+  if(!a)return `<div class="grid"><section class="card s12"><div class="empty">${QUA.length?"Processo "+esc(quaPageProc||"")+" não encontrado. Ele pode ter sido excluído ou renumerado.":"Carregando processo "+esc(quaPageProc||"")+"…"}</div><div style="text-align:center;margin-top:10px"><a class="btn" href="#quadriciclo">Ir para a lista de quadriciclos</a></div></section></div>`;
+  const st=a.revogada?"Revogada":a.obs,pc=a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta",L=a.ocorr||[];
+  const kv=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`,dd=v=>esc(v||"—");
+  const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 4px 4px 0">${l}: ${esc(v||"—")}</span>`;
+  const quem=(e,t)=>e?esc(e)+(t?" em "+new Date(t).toLocaleString("pt-BR"):""):"—";
+  return `<div class="grid">
+  <section class="card s12"><div class="card-h" style="align-items:flex-start;flex-wrap:wrap;gap:12px"><div><div class="eyebrow">Licença de quadriciclo · processo</div><h2 style="font-size:24px;margin-top:4px">${esc(a.proc)} <span class="pill ${pc}" style="vertical-align:middle;margin-left:6px">${esc(st)}</span>${L.length?` <span class="pill p-crit" style="vertical-align:middle">${QOC_IC(12)} ${L.length} observaç${L.length>1?"ões":"ão"}</span>`:""}</h2><p style="font-size:15px;font-weight:700;color:var(--fg);margin-top:4px">${esc(a.nome)}</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn qoc-b${L.length?" has":""}" id="qpOc">${QOC_IC(16)}Registrar observação</button><button class="btn" id="qpPrint">Imprimir etiqueta</button><button class="btn" id="qpPdf">${I(IC.dl)}PDF da etiqueta</button>${a.revogada?`<button class="btn" id="qpReat">Reativar</button>`:`<button class="btn danger" id="qpRev">Revogar</button>`}</div></div>
+    <dl class="meta" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${kv("Processo",dd(a.proc))}${kv("Requerente",dd(a.nome))}${kv("CADASTUR (CNPJ)",a.cadastur?esc(fmtCnpj(a.cadastur)):"—")}${kv("Situação",esc(st))}${kv("Código do selo (QR)",dd(a.code))}${kv("Cadastrado por",quem(a.criadoNome||a.criadoPor,a.emitida))}${a.editadoPor?kv("Última edição",quem(a.editadoPor,a.editadoEm)):""}${a.revogada?kv("Revogada por",quem(a.revogadoPor,a.revogadoEm)):""}</dl>
+    <div style="margin-top:14px"><div class="eyebrow" style="margin-bottom:6px">Documentos</div>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}</div></section>
+  <section class="card s8"><div class="card-h"><div><h2>Observações / ocorrências (${L.length})</h2><p>Infrações e ocorrências registradas para este processo, com fotos e PDF</p></div></div>
+    <div id="qpOcs" style="display:grid;gap:10px">${L.length?L.map(o=>`<div class="qoc-it"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}${o.hora?" às "+esc(o.hora):""}</span><button type="button" class="btn sm" data-qppdf="${esc(o.id)}">${I(IC.dl)}PDF</button></div>
+      <small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",o.chassi?"<b>Chassi:</b> "+esc(o.chassi):"",o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>
+      <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}
+      <small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada para este processo.</div>`}</div></section>
+  <section class="card s4"><div class="card-h"><div><h2>Etiqueta</h2><p>Selo de identificação do processo</p></div></div><div style="width:100%;max-width:380px;margin:8px auto">${quaSticker(a)}</div></section></div>`};
+VIEWS.quaproc.after=function(v){
+  const a=QUA.find(x=>x.proc===quaPageProc);if(!a)return;
+  qocFill(v);
+  $("#qpOc").onclick=()=>qocOpen(a.proc);
+  $("#qpPrint").onclick=()=>{quaPrintList=[a,a];setTimeout(()=>window.print(),150)};
+  $("#qpPdf").onclick=function(){saveQuaPDF(a.proc,this)};
+  const rv=$("#qpRev");if(rv)rv.onclick=()=>{if(confirm("Revogar a autorização do processo "+a.proc+"?"))quaRevoke(a)};
+  const ra=$("#qpReat");if(ra)ra.onclick=()=>quaReactivate(a);
+  if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
+    const pd=e.target.closest("[data-qppdf]");if(pd){qocPDF(a.proc,pd.dataset.qppdf,pd);return}
+    const im=e.target.closest(".qoc-g img");if(im&&im.src.startsWith("data:")){const w=window.open();if(w)w.document.write('<title>Foto</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="'+im.src+'" style="max-width:100%;max-height:100vh">')}})};
 function saveQuaPDF(p,btn){const a=QUA.find(x=>x.proc===p);if(!a)return;quaDownload([a,a],"Etiqueta Quadriciclo "+a.proc,btn)}
 
 let quaPrintList=null;
@@ -2468,13 +2505,13 @@ VIEWS.quadriciclo.after=function(v){
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
     if(e.target.id==="quaNew"){e.preventDefault();quaSel=null;quaFormReset();quaPreview();return}
     const pr=e.target.closest("[data-quaprint]");if(pr){e.stopPropagation();quaSel=pr.dataset.quaprint;const a=QUA.find(x=>x.proc===quaSel);quaPrintList=[a,a];quaPreview();setTimeout(()=>window.print(),250);return}
-    const rv=e.target.closest("[data-quarev]");if(rv){e.stopPropagation();const a=QUA.find(x=>x.proc===rv.dataset.quarev);if(!a)return;a.revogada=true;a.revogadoPor=SESS.me.email;a.revogadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Revogou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:a.obs,d:"Revogada"}],snapshot:snapQua(a)});quaTable();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" revogada");return}
-    const ra=e.target.closest("[data-quareat]");if(ra){e.stopPropagation();const a=QUA.find(x=>x.proc===ra.dataset.quareat);if(!a)return;a.revogada=false;a.reativadoPor=SESS.me.email;a.reativadoEm=Date.now();dbSet("qua",quaKey(a.proc),a);fbPush(a,false);logAct("Quadriciclo","Reativou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:"Revogada",d:a.obs}],snapshot:snapQua(a)});quaTable();if(quaSel===a.proc)quaPreview();toast("Autorização "+a.proc+" reativada");return}
+    const rv=e.target.closest("[data-quarev]");if(rv){e.stopPropagation();const a=QUA.find(x=>x.proc===rv.dataset.quarev);if(a)quaRevoke(a);return}
+    const ra=e.target.closest("[data-quareat]");if(ra){e.stopPropagation();const a=QUA.find(x=>x.proc===ra.dataset.quareat);if(a)quaReactivate(a);return}
     const oc=e.target.closest("[data-quaoc]");if(oc){e.stopPropagation();qocOpen(oc.dataset.quaoc);return}
     const ed=e.target.closest("[data-quaedit]");if(ed){e.stopPropagation();quaEditOn(ed.dataset.quaedit);return}
     const pb=e.target.closest("[data-quapdf]");if(pb){e.stopPropagation();saveQuaPDF(pb.dataset.quapdf,pb);return}
     const dl=e.target.closest("[data-quadel]");if(dl){e.stopPropagation();if(!armDelete(dl))return;const i=QUA.findIndex(x=>x.proc===dl.dataset.quadel);if(i<0)return;const a=QUA[i];QUA.splice(i,1);fbPush(a,true);dbDel("qua",quaKey(a.proc));logAct("Quadriciclo","Excluiu processo",a.proc,a.nome,null,{snapshot:snapQua(a)});if(quaSel===a.proc){quaSel=null}quaTable();quaPreview();toast("Processo "+a.proc+" excluído");return}
-    const row=e.target.closest("[data-qua]");if(row){quaSel=row.dataset.qua;quaPreview();$("#quaPrev").scrollIntoView({behavior:"smooth",block:"center"})}});
+    const row=e.target.closest("[data-qua]");if(row){if(e.target.closest("button,a,input,select"))return;window.open(quaURL(row.dataset.qua),"_blank");return}});
   quaTable();quaPreview()};
 
 /* ===== Licença de Buggy: um QR de identificação por processo ===== */
