@@ -1970,7 +1970,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v99";window.APPV=APPV;
+const APPV="v100";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2293,6 +2293,8 @@ function qocOpen(p,keep){const a=QUA.find(x=>x.proc===p);if(!a)return;qocProc=p;
       <label>Data do ocorrido<input type="date" id="qocData" required value="${hojeISO()}"></label>
       <label>Horário<input type="time" id="qocHora" value="${agoraHM()}"></label>
       <label>Chassi do quadriciclo<input id="qocChassi" placeholder="Número do chassi" autocomplete="off" style="text-transform:uppercase" value="${esc((L[0]&&L[0].chassi)||"")}"></label>
+      <label>Nome do fiscal<input id="qocFiscal" required placeholder="Fiscal que constatou" autocomplete="off" value="${esc((L[0]&&L[0].fiscal)||SESS.me&&SESS.me.nome||"")}"></label>
+      <label>Matrícula / ID funcional<input id="qocMat" placeholder="Opcional" autocomplete="off" value="${esc((L[0]&&L[0].matricula)||"")}"></label>
       <label>Local<input id="qocLocal" placeholder="Ex.: Praia Grande, próximo ao quiosque" autocomplete="off"></label>
       <label class="full">Motivo / o que ele fez<textarea id="qocMot" required placeholder="Descreva a infração ou o que aconteceu"></textarea></label>
       <div class="full" style="display:grid;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn sm" style="cursor:pointer;flex-direction:row;color:var(--fg)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Anexar fotos<input type="file" id="qocFile" accept="image/*" multiple hidden></label><span class="t2" id="qocFN" style="font-size:12px">Nenhuma foto anexada</span></div>
@@ -2301,22 +2303,22 @@ function qocOpen(p,keep){const a=QUA.find(x=>x.proc===p);if(!a)return;qocProc=p;
     <button class="btn pri" type="submit" style="justify-content:center">${I(IC.check)}Salvar observação</button>
     <div><div class="eyebrow" style="margin-bottom:8px">Histórico de observações (${L.length})</div>
       <div style="display:grid;gap:8px">${L.length?L.map(o=>`<div class="qoc-it"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}${o.hora?" às "+esc(o.hora):""}</span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-qocpdf="${esc(o.id)}">${I(IC.dl)}PDF</button><button type="button" class="btn sm ghost danger" data-qocdel="${esc(o.id)}">Excluir</button></span></div>
-        ${o.chassi||o.local?`<small style="font-size:12px;color:var(--fg)">${o.chassi?"<b>Chassi:</b> "+esc(o.chassi):""}${o.chassi&&o.local?" · ":""}${o.local?"<b>Local:</b> "+esc(o.local):""}</small>`:""}
+        ${o.fiscal||o.chassi||o.local?`<small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",o.chassi?"<b>Chassi:</b> "+esc(o.chassi):"",o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>`:""}
         <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}
         <small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada.</div>`}</div></div></form>`;
   qocThumbs();qocFill(m);
   m.classList.add("on");$("#scrim").classList.add("on");if(!keep)setTimeout(()=>{const t=$("#qocMot");if(t)t.focus()},60)}
 async function qocSave(btn){const a=QUA.find(x=>x.proc===qocProc);if(!a)return;
-  const data=$("#qocData").value,hora=$("#qocHora").value,chassi=$("#qocChassi").value.trim().toUpperCase(),local=$("#qocLocal").value.trim(),motivo=$("#qocMot").value.trim();
-  if(!data||!motivo){toast("Informe a data e o motivo");return}
+  const data=$("#qocData").value,hora=$("#qocHora").value,chassi=$("#qocChassi").value.trim().toUpperCase(),local=$("#qocLocal").value.trim(),motivo=$("#qocMot").value.trim(),fiscal=$("#qocFiscal").value.trim(),matricula=$("#qocMat").value.trim();
+  if(!data||!motivo||!fiscal){toast("Informe a data, o nome do fiscal e o motivo");return}
   btn&&(btn.disabled=true);
   try{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),fotos=[];
     for(let i=0;i<qocNovas.length;i++){const fid=id+"-"+(i+1);QOCF[fid]=qocNovas[i].src;fotos.push(fid);
       if(SESS.db)await SESS.db.doc("qocfoto/"+fid).set({proc:a.proc,oc:id,n:i+1,nome:qocNovas[i].nome,img:qocNovas[i].src,por:SESS.me.email,em:Date.now()})}
-    const o={id,data,hora,chassi,local,motivo,fotos,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
+    const o={id,data,hora,chassi,local,motivo,fiscal,matricula,fotos,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
     a.ocorr=[o,...(a.ocorr||[])].sort((x,y)=>String(y.data+(y.hora||"")).localeCompare(String(x.data+(x.hora||"")))||y.em-x.em);
     await dbSet("qua",quaKey(a.proc),a);
-    logAct("Quadriciclo","Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Motivo":motivo,"Fotos":fotos.length}});
+    logAct("Quadriciclo","Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length}});
     qocNovas=[];quaTable();qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
   catch(e){toast("Não consegui salvar a observação ("+(e&&e.code||e&&e.message||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
@@ -2324,7 +2326,7 @@ function qocDel(id){const a=QUA.find(x=>x.proc===qocProc);if(!a||!a.ocorr)return
   a.ocorr=a.ocorr.filter(x=>x.id!==id);dbSet("qua",quaKey(a.proc),a);(o.fotos||[]).forEach(f=>{delete QOCF[f];dbDel("qocfoto",f)});
   logAct("Quadriciclo","Excluiu observação",a.proc,a.nome+" · "+dBRs(o.data)+" · "+o.motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(o.data),"Horário":o.hora||"—","Chassi":o.chassi||"—","Motivo":o.motivo,"Fotos":(o.fotos||[]).length}});
   quaTable();qocOpen(a.proc,true);toast("Observação excluída")}
-async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.por,o.em,...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
+async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.fiscal,o.matricula,o.por,o.em,...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
 async function qocPDF(p,id,btn){const a=QUA.find(x=>x.proc===p),o=a&&(a.ocorr||[]).find(x=>x.id===id);if(!o)return;
   if(!window.jspdf){toast("Gerador de PDF ainda carregando. Tente de novo em instantes");return}
   btn&&(btn.disabled=true);
@@ -2341,7 +2343,7 @@ async function qocPDF(p,id,btn){const a=QUA.find(x=>x.proc===p),o=a&&(a.ocorr||[
     doc.setTextColor(...ink);doc.setFontSize(16);doc.text(num,M,y+8);
     doc.setFontSize(9);const st=a.revogada?"REVOGADA":String(a.obs||"").toUpperCase(),sw=doc.getTextWidth(st)+8;doc.setFillColor(...(a.revogada||a.obs==="Cancelado"?red:a.obs==="Completo"?[17,144,90]:[184,116,4]));doc.roundedRect(W-M-sw,y+2.5,sw,7.5,3.5,3.5,"F");doc.setTextColor(255,255,255);doc.text(st,W-M-sw/2,y+7.6,{align:"center"});
     y+=16;doc.setDrawColor(...line);doc.setLineWidth(.3);doc.line(M,y,W-M,y);y+=7;
-    const F=[["Processo",a.proc],["Requerente",a.nome],["CADASTUR (CNPJ)",a.cadastur?fmtCnpj(a.cadastur):"—"],["Chassi do quadriciclo",o.chassi||"Não informado"],["Data do ocorrido",dBRs(o.data)],["Horário",o.hora||"Não informado"],["Local",o.local||"Não informado"],["Código do selo (QR)",a.code||"—"],["Registrado por",(o.porNome?o.porNome+" · ":"")+(o.por||"")],["Registrado no sistema em",dBR(new Date(o.em))]];
+    const F=[["Processo",a.proc],["Requerente",a.nome],["CADASTUR (CNPJ)",a.cadastur?fmtCnpj(a.cadastur):"—"],["Chassi do quadriciclo",o.chassi||"Não informado"],["Data do ocorrido",dBRs(o.data)],["Horário",o.hora||"Não informado"],["Local",o.local||"Não informado"],["Código do selo (QR)",a.code||"—"],["Fiscal responsável",o.fiscal||"Não informado"],["Matrícula / ID funcional",o.matricula||"Não informado"],["Registrado por",(o.porNome?o.porNome+" · ":"")+(o.por||"")],["Registrado no sistema em",dBR(new Date(o.em))]];
     const cw=(W-2*M-8)/2;
     for(let i=0;i<F.length;i+=2){let h=0;[0,1].forEach(j=>{const f=F[i+j];if(!f)return;const xx=M+j*(cw+8);doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...gray);doc.text(f[0].toUpperCase(),xx,y);doc.setFont("helvetica","normal");doc.setFontSize(10.5);doc.setTextColor(...ink);const v=doc.splitTextToSize(String(f[1]||"—"),cw);doc.text(v,xx,y+5);h=Math.max(h,v.length*4.6)});y+=h+7}
     const page=()=>{doc.addPage();head();y=52};
@@ -2357,7 +2359,7 @@ async function qocPDF(p,id,btn){const a=QUA.find(x=>x.proc===p),o=a&&(a.ocorr||[
           doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...gray);doc.text("Foto "+(n+1),M+c*(gw+6)+gw/2,y+ih+4,{align:"center"})});
         y+=rh+9}}
     if(y>246)page();y=Math.max(y+12,258);doc.setDrawColor(...ink);doc.setLineWidth(.3);
-    [[M,"Agente / fiscal responsável"],[M+cw+8,"Secretaria Municipal de Mobilidade Urbana"]].forEach(([xx,t])=>{doc.line(xx,y,xx+cw,y);doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...gray);doc.text(t,xx+cw/2,y+4.5,{align:"center"});doc.text("Matrícula / ID: ______________",xx+cw/2,y+9.5,{align:"center"})});
+    [[M,o.fiscal||"",o.matricula?"Fiscal · Matrícula "+o.matricula:"Fiscal responsável"],[M+cw+8,"","Secretaria Municipal de Mobilidade Urbana"]].forEach(([xx,nm,t])=>{doc.line(xx,y,xx+cw,y);let yy=y+4.5;if(nm){doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...ink);doc.text(doc.splitTextToSize(nm,cw)[0],xx+cw/2,yy,{align:"center"});yy+=4.6}doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...gray);doc.text(t,xx+cw/2,yy,{align:"center"})});
     const tp=doc.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);doc.setFontSize(6.4);doc.setTextColor(...gray);doc.setFont("helvetica","normal");
       doc.text(num+" · processo "+a.proc+" · emitido em "+dBR(new Date())+" por "+(SESS.me.nome||SESS.me.email),M,288.5);
       if(hash)doc.text("Código de integridade (SHA-256): "+hash,M,291.5);
