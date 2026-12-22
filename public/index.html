@@ -848,7 +848,7 @@ h1,h2,h3{font-family:var(--f-display);letter-spacing:.01em}
 "use strict";
 /* ================= Utilidades ================= */
 const $=s=>document.querySelector(s);
-const DAY=864e5, NOW=new Date();
+const DAY=864e5; let NOW=new Date(); /* renovado a cada route(): a aba pode ficar aberta por dias */
 let seed=20261201; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const wpick=a=>{let t=a.reduce((s,x)=>s+x.w,0)*rnd();for(const x of a){if((t-=x.w)<=0)return x}return a[0]};
@@ -861,7 +861,7 @@ const fD=d=>String(d.getDate()).padStart(2,"0")+" "+MES[d.getMonth()];
 const fH=d=>String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
 const fDH=d=>fD(d)+", "+fH(d);
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
-const ago=d=>{const m=Math.round((NOW-d)/6e4);if(m<60)return "há "+m+" min";const h=Math.round(m/60);if(h<24)return "há "+h+" h";const dd=Math.round(h/24);return dd===1?"ontem":"há "+dd+" dias"};
+const ago=d=>{const m=Math.max(0,Math.round((NOW-d)/6e4));if(m<60)return "há "+m+" min";const h=Math.round(m/60);if(h<24)return "há "+h+" h";const dd=Math.round(h/24);return dd===1?"ontem":"há "+dd+" dias"};
 const I=(p,cls="ic")=>`<svg class="${cls}" viewBox="0 0 24 24">${p}</svg>`;
 /* ícones animados do menu lateral */
 const NIC={
@@ -1052,6 +1052,7 @@ function renderNav(cur){
 const VIEWS={};
 function route(quiet){
   if(!SESS.me) return;
+  NOW=new Date();
   let id=(location.hash||"#dashboard").slice(1);
   {const m=id.match(/^(qua|bug)\/(.+)$/);if(m){let pp=m[2];try{pp=decodeURIComponent(pp)}catch(_){}if(m[1]==="bug"){bugPageProc=pp;id="bugproc"}else{quaPageProc=pp;id="quaproc"}}}
   if(!VIEWS[id]) id="dashboard";
@@ -1312,8 +1313,15 @@ function openOS(id){
     <div><div class="eyebrow" style="margin-bottom:12px">Linha do tempo</div><div class="tl">${steps.map(s=>`<div class="tl-i" style="--c:${s.c}">${s.txt}<time>${fDH(s.t)}</time></div>`).join("")}${isActive(o)?`<div class="tl-i" style="--c:var(--line)"><span style="color:var(--muted)">Próxima etapa: ${o.status==="Aberta"?"início da execução":"conclusão e foto de comprovação"}</span></div>`:""}</div></div>
     ${o.desc?`<div><div class="eyebrow" style="margin-bottom:6px">Descrição</div><p style="margin:0">${esc(o.desc)}</p></div>`:""}
   </div>
-  <div class="dr-f"><button class="btn" data-pdf="${o.id}">${I(IC.dl)}Baixar PDF · Via Mobilidade</button>${acts.map(a=>`<button class="btn ${a[2]}" data-move="${o.id}" data-to="${a[0]}">${a[1]}</button>`).join("")}${isActive(o)?`<button class="btn ghost danger" data-move="${o.id}" data-to="Cancelada">Cancelar OS</button>`:`<span style="color:var(--muted);font-size:12.5px;align-self:center">OS encerrada. Nenhuma ação pendente.</span>`}</div>`;
+  <div class="dr-f"><button class="btn" data-pdf="${o.id}">${I(IC.dl)}Baixar PDF · Via Mobilidade</button>${acts.map(a=>`<button class="btn ${a[2]}" data-move="${o.id}" data-to="${a[0]}">${a[1]}</button>`).join("")}${isActive(o)?`<button class="btn ghost danger" data-move="${o.id}" data-to="Cancelada">Cancelar OS</button>`:`<span style="color:var(--muted);font-size:12.5px;align-self:center">OS encerrada. Nenhuma ação pendente.</span>`}<button class="btn ghost danger" data-osdel="${o.id}">Excluir OS</button></div>`;
+  restoreArmed($("#drawer"));
   $("#drawer").dataset.id=id; $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
+}
+function deleteOS(id){
+  const i=OS.findIndex(x=>x.id===id); if(i<0) return; const o=OS[i];
+  OS.splice(i,1); dbDel("os",o.id);
+  logAct("OS","Excluiu OS",o.id,o.titulo+" · "+o.bairro+" · "+o.status,null,{snapshot:{"Nº":o.id,"Título":o.titulo,"Tipo":o.tipo,"Prioridade":o.prioridade,"Secretaria":o.secretaria,"Equipe":o.equipe,"Bairro":o.bairro,"Endereço":o.end,"Origem":o.origem,"Situação":o.status,"Descrição":o.desc||"—","Registrada por":o.criadoNome||"—","Abertura":fDH(o.aberta),"Conclusão":o.concluida?fDH(o.concluida):"—"}});
+  closeAll(); const y=window.scrollY; route(true); window.scrollTo(0,y); toast(o.id+" excluída");
 }
 function moveOS(id,to){
   const o=OS.find(x=>x.id===id); if(!o) return; const t=new Date(); const from=o.status;
@@ -1911,10 +1919,10 @@ function dbDel(col,id){
   return SESS.db.doc(col+"/"+id).delete().catch(e=>{toast("Não foi possível excluir no banco ("+(e&&e.code||"erro")+")")});
 }
 const ARMED={};
-function armDelete(btn){const k=btn.dataset.autdel||btn.dataset.tldel||"",t=Date.now();
+function armDelete(btn){const k=btn.dataset.autdel||btn.dataset.tldel||btn.dataset.osdel||"",t=Date.now();
   if(btn.dataset.armed||(k&&ARMED[k]&&t-ARMED[k]<4000)){delete ARMED[k];return true}
   ARMED[k]=t;btn.dataset.armed="1";const lb=btn.textContent;btn.textContent="Confirmar exclusão";setTimeout(()=>{if(btn.isConnected&&btn.dataset.armed){delete btn.dataset.armed;btn.textContent=lb}},4000);return false}
-function restoreArmed(root){const t=Date.now();(root||document).querySelectorAll("[data-autdel],[data-tldel]").forEach(b=>{const k=b.dataset.autdel||b.dataset.tldel;if(ARMED[k]&&t-ARMED[k]<4000){b.dataset.armed="1";b.textContent="Confirmar exclusão"}})}
+function restoreArmed(root){const t=Date.now();(root||document).querySelectorAll("[data-autdel],[data-tldel],[data-osdel]").forEach(b=>{const k=b.dataset.autdel||b.dataset.tldel||b.dataset.osdel;if(ARMED[k]&&t-ARMED[k]<4000){b.dataset.armed="1";b.textContent="Confirmar exclusão"}})}
 function dbSet(col,id,data){
   if(col==="aut"||col==="tl"||col==="qua"||col==="bug")fbPush(data,false);
   if(!SESS.db) return Promise.resolve();
@@ -1953,7 +1961,7 @@ function refreshData(){
     if(h==="usuarios"&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("form"))return;
     if($("#modal").classList.contains("on")) return;
     const dr=$("#drawer"), openId=dr.classList.contains("on")?dr.dataset.id:null, sy=window.scrollY;
-    route(true); window.scrollTo(0,sy); if(openId) openOS(openId);
+    route(true); window.scrollTo(0,sy); if(openId){if(OS.some(x=>x.id===openId))openOS(openId);else closeAll()}
   });
 }
 function subscribe(){
@@ -1973,7 +1981,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v104";window.APPV=APPV;
+const APPV="v105";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2171,6 +2179,7 @@ VIEWS.usuarios.after=function(v){
 function toast(msg){const t=$("#toast");t.innerHTML=I(IC.check)+esc(msg);t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2800)}
 document.addEventListener("click",e=>{
   const pb=e.target.closest("[data-pdf]"); if(pb){savePDF(pb.dataset.pdf,pb);return}
+  const od=e.target.closest("[data-osdel]"); if(od){e.stopPropagation();if(armDelete(od))deleteOS(od.dataset.osdel);return}
   const mv=e.target.closest("[data-move]"); if(mv){e.stopPropagation();moveOS(mv.dataset.move,mv.dataset.to);return}
   const os=e.target.closest("[data-os]"); if(os){openOS(os.dataset.os);return}
   if(e.target.closest("[data-close]")||e.target.id==="scrim"){closeAll();return}
