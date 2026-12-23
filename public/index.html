@@ -2049,7 +2049,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v116";window.APPV=APPV;
+const APPV="v117";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2334,7 +2334,11 @@ function quaStats(){const el=$("#quaStats");if(!el)return;const c=k=>QUA.filter(
 /* Busca de quadriciclo (celular e computador): procura em todos os processos, inclusive revogados. Só números também acham processo e CNPJ sem pontuação */
 function quaMatch(txt){const q=noAcc(txt.trim()).toLowerCase(),d=/^[\d.\/\s-]+$/.test(q)?q.replace(/\D/g,""):"";
   return a=>!q||noAcc([a.proc,a.nome,a.cadastur,a.chassiA,a.chassiB,a.chassiC,a.tipoA,a.tipoB,a.tipoC].join(" ")).toLowerCase().includes(q)||(d.length>3&&[a.proc,a.cadastur].some(v=>String(v||"").replace(/\D/g,"").includes(d)))}
-const quaFind=txt=>txt.trim()?sortList(QUA.filter(quaMatch(txt)),"qua"):[];
+/* O número do processo sempre tem prioridade: igual ao digitado, depois os que começam com ele, depois os que o contêm; só então CNPJ, nome e chassi. No empate vale a ordem escolhida em "Ordenar por" */
+function quaRank(txt){const q=txt.trim().replace(/[\s.\/-]+/g,"-").replace(/^0+(?=\d)/,"");if(!/^\d+(-\d*)?$/.test(q))return ()=>0;const d=q.replace("-","");
+  return a=>{const p=String(a.proc||"").trim().replace(/[\s.\/-]+/g,"-").replace(/^0+(?=\d)/,""),n=p.split("-")[0];return q===n||q===p||d===p.replace("-","")?0:p.startsWith(q)?1:n.includes(q)?2:3}}
+const quaSort=(L,txt)=>{const k=quaRank(txt);return sortList(L,"qua").map(a=>[k(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
+const quaFind=txt=>txt.trim()?quaSort(QUA.filter(quaMatch(txt)),txt):[];
 /* Cartão enxuto: processo, situação e nome; o chassi só aparece quando foi ele que bateu com a busca */
 function quaHitsHTML(txt){const L=quaFind(txt),max=20,q=noAcc(txt.trim()).toLowerCase();
   return `<div class="qh-n">${L.length?`<b>${nf(L.length)}</b> resultado${L.length>1?"s":""}`:`Nenhum quadriciclo encontrado para <b>${esc(txt.trim())}</b>`}</div>`+L.slice(0,max).map(a=>{const n=(a.ocorr||[]).length,ch=QCH.filter(([c])=>[a[c],a[chTp(c)]].some(v=>v&&noAcc(v).toLowerCase().includes(q)));
@@ -2359,12 +2363,12 @@ function quaTable(){
   quaHits();
   const el=$("#quaRows");if(!el)return;
   const bate=quaMatch(QF.q);
-  const list=QF.cur=sortList(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||(QF.st==="Obs"?(a.ocorr||[]).length>0:a.obs===QF.st))&&bate(a)),"qua");
+  const list=QF.cur=quaSort(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||(QF.st==="Obs"?(a.ocorr||[]).length>0:a.obs===QF.st))&&bate(a)),QF.q);
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
   document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:k==="Obs"?QUA.filter(a=>!a.revogada&&(a.ocorr||[]).length).length:QUA.filter(a=>a.obs===k).length});
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
   const qRow=a=>`<tr data-qua="${esc(a.proc)}"${(a.ocorr||[]).length?' class="qoc-row"':""}><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div>${(a.ocorr||[]).length?`<div class="qoc-tag">${QOC_IC(13)}${a.ocorr.length} observaç${a.ocorr.length>1?"ões":"ão"} · última ${esc(dBRs(a.ocorr[0].data))}</div>`:""}</td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}${quaQtd(a)}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap"><button class="btn sm qoc-b${(a.ocorr||[]).length?" has":""}" data-quaoc="${esc(a.proc)}" title="Observação: registrar o que o requerente fez">${QOC_IC(16)}${(a.ocorr||[]).length||""}</button> ${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
-  const rl=sortList(QUA.filter(a=>a.revogada&&bate(a)),"qua");
+  const rl=quaSort(QUA.filter(a=>a.revogada&&bate(a)),QF.q);
   const rr=$("#quaRevRows");if(rr){$("#quaRevN").textContent=rl.length;rr.innerHTML=rl.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${rl.map(qRow).join("")}</tbody></table></div>`:`<div class="empty">Nenhuma autorização revogada.</div>`}
   el.innerHTML=sortBar("qua")+(list.length?`<div class="tbl-wrap" style="box-shadow:none"><table><thead><tr><th>Processo</th><th>Requerente</th><th>Documentos</th><th>Situação</th><th></th></tr></thead><tbody>${list.slice(QF.page*per,QF.page*per+per).map(qRow).join("")}</tbody></table></div>
     <div class="pager"><span><b class="num" style="color:var(--fg)">${nf(list.length)}</b> processos · página ${QF.page+1} de ${pages}</span><div style="display:flex;gap:6px"><button class="btn sm" id="quaPrev0" ${QF.page?"":"disabled"}>Anterior</button><button class="btn sm" id="quaNext0" ${QF.page<pages-1?"":"disabled"}>Próxima</button></div></div>`
