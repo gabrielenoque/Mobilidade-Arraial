@@ -218,6 +218,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .field select{padding-right:4px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:5px 12px;font-size:12.5px;font-weight:600;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.qcad{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-top:12px}.qcad-t{font-size:14px;font-weight:700;color:var(--fg)}
 .chip b{color:var(--fg);font-variant-numeric:tabular-nums}
 .chip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-strong)}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow)}
@@ -2049,7 +2050,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v114";window.APPV=APPV;
+const APPV="v115";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2283,7 +2284,7 @@ const fmtProc=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.le
 const cnpjMask=()=>{const pp=$("#qProc");if(pp){pp.inputMode="numeric";pp.maxLength=9;pp.addEventListener("input",()=>{pp.value=fmtProc(pp.value)})}const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
 /* ===== Autorização de Quadriciclo: um QR de identificação por processo ===== */
 const QUA=[]; let quaSel=null, quaEdit=null;
-const QF={q:"",st:"Todos",page:0,cur:[]};
+const QF={q:"",st:"Todos",qd:"",page:0,cur:[]};
 const QSTAT=["Completo","Incompleto","Cancelado"], QDOC=[["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Reg. fiscal"],["danfe","DANF-E"]];
 const QCH=[["chassiA","Chassi A (Guia)"],["chassiB","Chassi B"],["chassiC","Chassi C"]];
 /* Tipo e ano do quadriciclo de cada chassi: chassiA → tipoA, anoA. Tipo é texto livre, com sugestão dos já usados; ano aceita 2024 ou 2024/2025. Nunca alteram a Situação */
@@ -2292,6 +2293,9 @@ const chExt=(a,c)=>[a[chTp(c)],a[chAn(c)]].filter(Boolean).join(" · "),chTudo=(
 const fmtAno=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.length>4?d.slice(0,4)+"/"+d.slice(4):d};
 document.addEventListener("input",e=>{const i=e.target;if(i.matches&&i.matches("input[data-ano]")){const v=fmtAno(i.value);if(v!==i.value)i.value=v}},true);
 const tpList=id=>`<datalist id="${id}">${[...new Set(QUA.flatMap(a=>QTP.map(([t])=>a[t])).filter(Boolean))].sort((x,y)=>x.localeCompare(y,"pt-BR")).map(t=>`<option value="${esc(t)}">`).join("")}</datalist>`;
+/* Parte "Quadriciclos" da lista: cadastrado = pelo menos um chassi (A, B ou C) preenchido. Soma com o filtro de Situação e nunca a altera */
+const quaTem=a=>QCH.some(([c])=>String(a[c]||"").trim()),QCAD=[["sim","Cadastrados","Processos que já têm quadriciclo cadastrado (pelo menos um chassi)"],["nao","Não cadastrados","Processos que ainda não têm nenhum quadriciclo cadastrado"]];
+const quaSt=a=>!a.revogada&&(QF.st==="Todos"||(QF.st==="Obs"?(a.ocorr||[]).length>0:a.obs===QF.st)),quaCad=(a,k)=>!k||quaTem(a)===(k==="sim");
 const chUp=v=>String(v||"").trim().toUpperCase();
 const quaQtd=a=>{const L=QCH.filter(([c])=>a[c]),n=L.length,t=n?L.map(([c,l])=>l+": "+a[c]+(chExt(a,c)?" ("+chExt(a,c)+")":"")).join(" · "):"Nenhum chassi registrado";return `<span class="pill qch-n${n?"":" zero"}" style="margin:0 3px 3px 0" title="${esc(t)}"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><circle cx="6" cy="17" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="17" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 12.5 8.5 10h5l2.4-3.2h2.6l-1 3.4c2 .2 3.4 1.2 4 2.8l-2.2.3H8.6z"/></svg>${n} quadriciclo${n===1?"":"s"}</span>`};
 const quaOk=v=>String(v||"").trim().toLowerCase()==="ok";
@@ -2320,6 +2324,7 @@ VIEWS.quadriciclo=function(){
     <div class="aut-scroll" id="quaPrev"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Processos de quadriciclo</h2><p>Selo redondo de 8 cm com QR para colar no quadriciclo. Clique em uma linha para abrir o processo</p></div></div>
     <div class="toolbar"><div class="chips" id="quaChips">${["Todos",...QSTAT].map(k=>`<button class="chip" data-k="${k}">${k} <b>0</b></button>`).join("")}<button class="chip qoc-chip" data-k="Obs" title="Só licenças com observações">${QOC_IC(13)}Com observações <b>0</b></button></div><button class="btn" id="quaPrintAll" type="button">Imprimir etiquetas da lista</button><button class="btn" id="quaPdfAll" type="button">${I(IC.dl)}PDF das etiquetas</button></div>
+    <div class="qcad" role="group" aria-labelledby="quaCadT"><span class="qcad-t" id="quaCadT">Quadriciclos</span><div class="chips" id="quaCad">${QCAD.map(([k,l,t])=>`<button class="chip" type="button" data-k="${k}" title="${t}" aria-pressed="false">${l} <b>0</b></button>`).join("")}</div></div>
     <div id="quaRows"></div></section>
   <section class="card s12"><div class="card-h"><div><h2>Autorizações revogadas</h2><p>Revogadas pela Prefeitura · mantidas para consulta. Use Reativar para voltar à lista</p></div><span class="pill p-crit" id="quaRevN">0</span></div><div id="quaRevRows"></div></section></div>`;
 };
@@ -2353,9 +2358,10 @@ function quaTable(){
   quaHits();
   const el=$("#quaRows");if(!el)return;
   const bate=quaMatch(QF.q);
-  const list=QF.cur=sortList(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||(QF.st==="Obs"?(a.ocorr||[]).length>0:a.obs===QF.st))&&bate(a)),"qua");
+  const list=QF.cur=sortList(QUA.filter(a=>quaSt(a)&&quaCad(a,QF.qd)&&bate(a)),"qua");
   const per=20,pages=Math.max(1,Math.ceil(list.length/per));QF.page=Math.min(QF.page,pages-1);
   document.querySelectorAll("#quaChips .chip").forEach(c=>{const k=c.dataset.k;c.classList.toggle("on",k===QF.st);c.querySelector("b").textContent=k==="Todos"?QUA.length:k==="Obs"?QUA.filter(a=>!a.revogada&&(a.ocorr||[]).length).length:QUA.filter(a=>a.obs===k).length});
+  document.querySelectorAll("#quaCad .chip").forEach(c=>{const k=c.dataset.k,on=k===QF.qd;c.classList.toggle("on",on);c.setAttribute("aria-pressed",on);c.querySelector("b").textContent=QUA.filter(a=>quaSt(a)&&quaCad(a,k)).length});
   const chip=(l,v)=>`<span class="pill ${quaOk(v)?"p-ok":/^n/i.test(String(v||""))?"p-crit":"p-cancel"}" style="margin:0 3px 3px 0" title="${esc(l)}: ${esc(v||"—")}">${l}</span>`;
   const qRow=a=>`<tr data-qua="${esc(a.proc)}"${(a.ocorr||[]).length?' class="qoc-row"':""}><td class="num" style="font-weight:700">${esc(a.proc)}<div class="t2" style="font-weight:500">${esc(a.code)}</div></td><td><div class="t1">${esc(a.nome)}</div><div class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</div>${(a.ocorr||[]).length?`<div class="qoc-tag">${QOC_IC(13)}${a.ocorr.length} observaç${a.ocorr.length>1?"ões":"ão"} · última ${esc(dBRs(a.ocorr[0].data))}</div>`:""}</td><td>${QDOC.map(([k,l])=>chip(l,a[k])).join("")}${quaQtd(a)}</td><td><span class="pill ${a.revogada?"p-crit":a.obs==="Completo"?"p-ok":a.obs==="Cancelado"?"p-crit":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></td><td style="white-space:nowrap"><button class="btn sm qoc-b${(a.ocorr||[]).length?" has":""}" data-quaoc="${esc(a.proc)}" title="Observação: registrar o que o requerente fez">${QOC_IC(16)}${(a.ocorr||[]).length||""}</button> ${a.revogada?`<button class="btn sm" data-quareat="${esc(a.proc)}">Reativar</button>`:`<button class="btn sm" data-quarev="${esc(a.proc)}">Revogar</button>`} <button class="btn sm" data-quaprint="${esc(a.proc)}">Imprimir</button> <button class="btn sm" data-quaedit="${esc(a.proc)}">Editar</button> <button class="btn sm" data-quapdf="${esc(a.proc)}">${I(IC.dl)}PDF</button> <button class="btn sm ghost danger" data-quadel="${esc(a.proc)}">Excluir</button></td></tr>`;
   const rl=sortList(QUA.filter(a=>a.revogada&&bate(a)),"qua");
@@ -2627,6 +2633,8 @@ VIEWS.quadriciclo.after=function(v){
   $("#quaPrintAll").onclick=()=>{if(!QF.cur.length){toast("Nenhum processo na lista");return}if(QF.cur.length>150&&!confirm("Imprimir "+QF.cur.length+" etiquetas? Use os filtros para imprimir menos."))return;quaPrintList=[...QF.cur];setTimeout(()=>window.print(),150)};
   $("#quaPdfAll").onclick=function(){if(!QF.cur.length){toast("Nenhum processo na lista");return}quaDownload([...QF.cur],"Etiquetas Quadriciclo ("+QF.cur.length+")",this)};
   $("#quaChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;QF.st=c.dataset.k;QF.page=0;quaTable()};
+  /* Clicar de novo no mesmo botão tira o filtro */
+  $("#quaCad").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;QF.qd=QF.qd===c.dataset.k?"":c.dataset.k;QF.page=0;quaTable()};
   $("#quaQ").oninput=e=>{QF.q=e.target.value;QF.page=0;quaTable()};
   $("#quaQ").enterKeyHint="search";
   $("#quaQ").onkeydown=e=>{if(e.key!=="Enter"||e.isComposing||!window.matchMedia("(max-width:1000px)").matches)return;e.preventDefault();QF.q=e.target.value;if(!QF.q.trim())return;QF.page=0;quaTable();
