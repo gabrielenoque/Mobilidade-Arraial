@@ -625,7 +625,18 @@ tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
 .cel body:is([data-view=pesquisa],[data-view=quaproc]) #themeBtn{margin-left:auto}
 .cel .lp:not(.all) .cel-x{display:none!important}
 .cel .lp .lp-all{display:flex;justify-content:center;grid-column:1/-1}
+#qlP-proc:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .qhits[hidden]{display:none}
+/* computador: um processo por linha, com os dados completos */
+html:not(.cel) .qhits:not([hidden]){grid-template-columns:minmax(0,1fr)}
+.qh-i.full{gap:12px;padding:16px 18px}
+.qh-i.full .qh-t{justify-content:flex-start;gap:12px;font-size:18px}
+.qh-i.full .qh-t .t1{font-size:15px;flex:1;min-width:0}
+.qh-x{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px}
+.qh-x small{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.qh-x b{font-size:13.5px}.qh-x b.no{font-weight:500;color:var(--muted)}
+.qh-d{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:1280px){.qh-x{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .qhits:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px;padding:14px}
 .qhits>:not(.qh-i){grid-column:1/-1}
 .qh-n{font-size:13px;color:var(--muted)}.qh-n b{color:var(--fg)}
@@ -2037,7 +2048,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v112";window.APPV=APPV;
+const APPV="v113";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2314,6 +2325,11 @@ const quaFind=txt=>txt.trim()?sortList(QUA.filter(quaMatch(txt)),"qua"):[];
 /* Cartão enxuto: processo, situação e nome; o chassi só aparece quando foi ele que bateu com a busca */
 function quaHitsHTML(txt){const L=quaFind(txt),max=20,q=noAcc(txt.trim()).toLowerCase();
   return `<div class="qh-n">${L.length?`<b>${nf(L.length)}</b> resultado${L.length>1?"s":""}`:`Nenhum quadriciclo encontrado para <b>${esc(txt.trim())}</b>`}</div>`+L.slice(0,max).map(a=>{const n=(a.ocorr||[]).length,ch=QCH.filter(([c])=>a[c]&&noAcc(a[c]).toLowerCase().includes(q));
+    if(!isCel()){const cel=(l,v)=>`<span><small>${l}</small><b${v?"":' class="no"'}>${esc(v||"Não informado")}</b></span>`,u=(a.ocorr||[])[0];
+      return `<button type="button" class="qh-i full" data-quahit="${esc(a.proc)}"><span class="qh-t"><b class="num">${esc(a.proc)}</b><span class="t1">${esc(a.nome)}</span><span class="pill ${a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></span>
+        <span class="qh-x">${cel("CADASTUR (CNPJ)",a.cadastur&&fmtCnpj(a.cadastur))}${QCH.map(([c,l])=>cel(l,a[c])).join("")}</span>
+        <span class="qh-d">${QDOC.map(([k,l])=>`<span class="pill ${quaOk(a[k])?"p-ok":/^n/i.test(String(a[k]||""))?"p-crit":"p-cancel"}">${l}: ${esc(a[k]||"—")}</span>`).join("")}</span>
+        ${n?`<span class="qoc-tag" style="margin:0">${QOC_IC(13)}${n} observaç${n>1?"ões":"ão"} · última ${esc(dBRs(u.data))}: ${esc(String(u.motivo||"").slice(0,140))}${String(u.motivo||"").length>140?"…":""}</span>`:""}<span class="qh-go">Abrir processo ›</span></button>`}
     return `<button type="button" class="qh-i" data-quahit="${esc(a.proc)}"><span class="qh-t"><b class="num">${esc(a.proc)}</b><span class="pill ${a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></span><span class="t1">${esc(a.nome)}</span>${ch.map(([c,l])=>`<span class="t2">${esc(l)}: <b>${esc(a[c])}</b></span>`).join("")}${n?`<span class="qoc-tag">${QOC_IC(13)}${n} observaç${n>1?"ões":"ão"}</span>`:""}</button>`}).join("")+(L.length>max?`<div class="t2">Mostrando os ${max} primeiros. Digite mais para refinar a busca.</div>`:"")}
 function quaHits(){const el=$("#quaHits");if(!el)return;const on=!!QF.q.trim();el.hidden=!on;el.innerHTML=on?quaHitsHTML(QF.q):""}
 /* ---------- Tela inicial do celular ---------- */
