@@ -90,6 +90,8 @@ svg{display:block}
 .main{flex:1;min-width:0;margin-left:264px;transition:margin .25s ease;display:flex;flex-direction:column}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;gap:12px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* reserva a barra de status do iPhone, senão o cabeçalho fixo desce e cobre o começo da tela */
+.main{padding-top:env(safe-area-inset-top,0px)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:50;background:var(--bg)}
 .iconbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--fg);position:relative;flex:none}
 .iconbtn:hover{border-color:var(--accent)}
@@ -618,6 +620,7 @@ tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
 .pq-f .btn{height:50px;justify-content:center;font-size:16px;border-radius:14px}
 .pq-r{display:grid;gap:10px}
 .lp-all{display:none}
+.cel .lp dl.meta{margin:0}
 .cel body:is([data-view=pesquisa],[data-view=quaproc]) :is(#bellBtn,#newBtn){display:none}
 .cel body:is([data-view=pesquisa],[data-view=quaproc]) #themeBtn{margin-left:auto}
 .cel .lp:not(.all) .cel-x{display:none!important}
@@ -2035,7 +2038,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v110";window.APPV=APPV;
+const APPV="v111";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2603,7 +2606,7 @@ VIEWS.quadriciclo.after=function(v){
   $("#quaQ").oninput=e=>{QF.q=e.target.value;QF.page=0;quaTable()};
   $("#quaQ").enterKeyHint="search";
   $("#quaQ").onkeydown=e=>{if(e.key!=="Enter"||e.isComposing||!window.matchMedia("(max-width:1000px)").matches)return;e.preventDefault();QF.q=e.target.value;if(!QF.q.trim())return;QF.hit=true;QF.page=0;quaTable();
-    const c=e.target.closest(".card");e.target.blur();c.style.scrollMarginTop=(document.querySelector(".top").offsetHeight+10)+"px";
+    const c=e.target.closest(".card");e.target.blur();const tp=document.querySelector(".top");c.style.scrollMarginTop=(tp.offsetHeight+(parseFloat(getComputedStyle(tp).top)||0)+10)+"px";
     const up=()=>c.scrollIntoView({block:"start"});up();setTimeout(up,350)}; /* repete depois que o teclado do celular fecha */
   $("#quaHits").onclick=e=>{const b=e.target.closest("[data-quahit]");if(!b)return;quaBackY=window.scrollY;location.hash="qua/"+encodeURIComponent(b.dataset.quahit)};
   $("#quaImpBtn").onclick=()=>$("#quaFile").click();
