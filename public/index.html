@@ -608,6 +608,15 @@ tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
   .hero{padding:22px 20px}
   .kpi .k-val{font-size:26px}
 }
+.qhits{display:none}
+@media (max-width:1000px){
+  .qhits:not([hidden]){display:grid;gap:10px;padding:14px}
+  .qh-n{font-size:13px;color:var(--muted)}.qh-n b{color:var(--fg)}
+  .qh-i{display:grid;gap:4px;width:100%;min-width:0;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer;overflow-wrap:anywhere}
+  .qh-i:active{border-color:var(--accent)}
+  .qh-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
+  .qh-go{font-size:12.5px;font-weight:700;color:var(--accent-strong)}
+}
 @media (max-width:440px){.kpis{grid-template-columns:1fr 1fr;gap:12px}.stat-row{grid-template-columns:1fr 1fr;gap:12px}.grid{gap:14px}.kv{grid-template-columns:1fr 1fr 1fr}}
 
 /* ================= Camada futurista (HUD) ================= */
@@ -2001,7 +2010,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v108";window.APPV=APPV;
+const APPV="v109";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2235,7 +2244,7 @@ const fmtProc=v=>{const d=String(v||"").replace(/\D/g,"").slice(0,8);return d.le
 const cnpjMask=()=>{const pp=$("#qProc");if(pp){pp.inputMode="numeric";pp.maxLength=9;pp.addEventListener("input",()=>{pp.value=fmtProc(pp.value)})}const i=$("#qCad");if(!i)return;i.inputMode="numeric";i.maxLength=18;i.addEventListener("input",()=>{i.value=fmtCnpj(i.value)})};
 /* ===== Autorização de Quadriciclo: um QR de identificação por processo ===== */
 const QUA=[]; let quaSel=null, quaEdit=null;
-const QF={q:"",st:"Todos",page:0,cur:[]};
+const QF={q:"",st:"Todos",page:0,cur:[],hit:false};
 const QSTAT=["Completo","Incompleto","Cancelado"], QDOC=[["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Reg. fiscal"],["danfe","DANF-E"]];
 const QCH=[["chassiA","Chassi A (Guia)"],["chassiB","Chassi B"],["chassiC","Chassi C"]];
 const chUp=v=>String(v||"").trim().toUpperCase();
@@ -2249,6 +2258,7 @@ const diffQua=(o,n)=>[["proc","Processo"],["nome","Requerente"],["cadastur","CAD
 VIEWS.quadriciclo=function(){
   const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
   return `<div class="stat-row" id="quaStats"></div><div class="grid">${topSearch("quaQ","Buscar processo, nome, CADASTUR ou chassi",QF.q)}
+  <section class="card s12 qhits" id="quaHits" aria-live="polite" hidden></section>
   <section class="card s4"><div class="card-h"><div><h2 id="quaFormT">Novo processo</h2><p>Cadastre o processo e o QR de identificação é gerado</p></div></div>
     <form class="aut-form" id="quaForm" autocomplete="off">
       <label>Nº do processo<input id="qProc" required placeholder="0000-2026"></label>
@@ -2270,7 +2280,13 @@ VIEWS.quadriciclo=function(){
 };
 function quaStats(){const el=$("#quaStats");if(!el)return;const c=k=>QUA.filter(a=>a.obs===k).length;
   el.innerHTML=mini("Processos",QUA.length,"cadastrados")+mini("Completos",c("Completo"),"documentação em dia")+mini("Incompletos",c("Incompleto"),"faltam documentos")+mini("Cancelados",c("Cancelado"),"fora de análise")}
+/* Celular: ao dar Enter na busca, o resultado aparece logo abaixo do campo, no topo da tela (procura em todos, inclusive revogados) */
+function quaHits(){const el=$("#quaHits");if(!el)return;const q=noAcc(QF.q.trim()).toLowerCase();if(!q)QF.hit=false;el.hidden=!QF.hit;if(!QF.hit){el.innerHTML="";return}
+  const L=sortList(QUA.filter(a=>noAcc([a.proc,a.nome,a.cadastur,a.chassiA,a.chassiB,a.chassiC].join(" ")).toLowerCase().includes(q)),"qua"),max=20;
+  el.innerHTML=`<div class="qh-n">${L.length?`<b>${nf(L.length)}</b> resultado${L.length>1?"s":""} para`:"Nenhum quadriciclo encontrado para"} <b>${esc(QF.q.trim())}</b></div>`+L.slice(0,max).map(a=>{const n=(a.ocorr||[]).length,ch=QCH.filter(([c])=>a[c]);
+    return `<button type="button" class="qh-i" data-quahit="${esc(a.proc)}"><span class="qh-t"><b class="num">${esc(a.proc)}</b><span class="pill ${a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></span><span class="t1">${esc(a.nome)}</span><span class="t2">${esc(a.cadastur?fmtCnpj(a.cadastur):"sem CADASTUR")}</span>${ch.map(([c,l])=>`<span class="t2">${esc(l)}: <b>${esc(a[c])}</b></span>`).join("")}${n?`<span class="qoc-tag">${QOC_IC(13)}${n} observaç${n>1?"ões":"ão"} · última ${esc(dBRs(a.ocorr[0].data))}</span>`:""}<span class="qh-go">Abrir processo ›</span></button>`}).join("")+(L.length>max?`<div class="t2">Mostrando os ${max} primeiros. Digite mais para refinar a busca.</div>`:"")}
 function quaTable(){
+  quaHits();
   const el=$("#quaRows");if(!el)return;
   const q=noAcc(QF.q.trim()).toLowerCase();
   const list=QF.cur=sortList(QUA.filter(a=>!a.revogada&&(QF.st==="Todos"||(QF.st==="Obs"?(a.ocorr||[]).length>0:a.obs===QF.st))&&(!q||noAcc([a.proc,a.nome,a.cadastur,a.chassiA,a.chassiB,a.chassiC].join(" ")).toLowerCase().includes(q))),"qua");
@@ -2544,6 +2560,11 @@ VIEWS.quadriciclo.after=function(v){
   $("#quaPdfAll").onclick=function(){if(!QF.cur.length){toast("Nenhum processo na lista");return}quaDownload([...QF.cur],"Etiquetas Quadriciclo ("+QF.cur.length+")",this)};
   $("#quaChips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;QF.st=c.dataset.k;QF.page=0;quaTable()};
   $("#quaQ").oninput=e=>{QF.q=e.target.value;QF.page=0;quaTable()};
+  $("#quaQ").enterKeyHint="search";
+  $("#quaQ").onkeydown=e=>{if(e.key!=="Enter"||e.isComposing||!window.matchMedia("(max-width:1000px)").matches)return;e.preventDefault();QF.q=e.target.value;if(!QF.q.trim())return;QF.hit=true;QF.page=0;quaTable();
+    const c=e.target.closest(".card");e.target.blur();c.style.scrollMarginTop=(document.querySelector(".top").offsetHeight+10)+"px";
+    const up=()=>c.scrollIntoView({block:"start"});up();setTimeout(up,350)}; /* repete depois que o teclado do celular fecha */
+  $("#quaHits").onclick=e=>{const b=e.target.closest("[data-quahit]");if(!b)return;quaBackY=window.scrollY;location.hash="qua/"+encodeURIComponent(b.dataset.quahit)};
   $("#quaImpBtn").onclick=()=>$("#quaFile").click();
   $("#quaFile").onchange=e=>{const fl=e.target.files[0];if(fl)quaImport(fl);e.target.value=""};
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
