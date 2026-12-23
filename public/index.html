@@ -264,6 +264,7 @@ tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
 .qch-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.qch-2 input:nth-child(-n+2){grid-column:1/-1}.qch-2 input{width:100%;min-width:0}.qch-t .qch-tp{font-size:13px;color:var(--muted)}.qch-t .qch-tp b{font-family:inherit;font-size:13px;letter-spacing:0;color:var(--fg)}
 .qch-g{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:6px;background:#1F55D6;color:#fff;vertical-align:middle}
 .qch-w{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.qch-t{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2)}.qch-t.guia{border-color:#1F55D6;box-shadow:inset 3px 0 0 #1F55D6}.qch-t small{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.qch-t b{font-size:15px;font-family:var(--f-mono,monospace);letter-spacing:.04em;word-break:break-all}.qch-t input{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);padding:0 10px;color:var(--fg);font-weight:600}
+.qoc-arqs{display:flex;flex-wrap:wrap;gap:6px}.qoc-arqs:empty{display:none}.qoc-arq{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid rgba(200,16,46,.4);background:rgba(200,16,46,.07);color:#B3122E;border-radius:9px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer}.qoc-arq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}.qoc-arq button{border:0;background:rgba(0,0,0,.55);color:#fff;width:18px;height:18px;border-radius:50%;line-height:1;cursor:pointer;flex:none}
 .qoc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.qoc-g:empty{display:none}.qoc-th{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}.qoc-th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}.qoc-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .qoc-it p{margin:0;font-size:13.5px;white-space:pre-wrap;word-break:break-word}.qoc-it small{font-size:11px;color:var(--muted)}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -2049,7 +2050,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v117";window.APPV=APPV;
+const APPV="v118";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2390,7 +2391,19 @@ const TIMBRADO_MU="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBA
 const QOC_IC=n=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M12 2.6 1.4 21.2h21.2z" fill="#DC2626" stroke="#DC2626" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v5.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.4" fill="#fff"/></svg>`;
 const hojeISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const agoraHM=()=>{const d=new Date();return pad2(d.getHours())+":"+pad2(d.getMinutes())};
-let qocProc=null,qocKind="qua",qocNovas=[];const QOCF={};/* cache das fotos: id -> dataURL */
+let qocProc=null,qocKind="qua",qocNovas=[],qocArqs=[];const QOCF={},QARQ={};
+const QOC_MAXA=3,QOC_MAXMB=10,QOC_PARTE=700000;
+const fmtMB=b=>(b/1024/1024).toFixed(b<1048576?2:1).replace(".",",")+" MB";
+const PDF_IC=n=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M8.5 13h7M8.5 16.5h5"/></svg>`;
+function qocB64(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error("leitura"));fr.onload=()=>res(String(fr.result).split(",")[1]||"");fr.readAsDataURL(file)})}
+function qocArqList(){const el=$("#qocArqs");if(!el)return;el.innerHTML=qocArqs.map((f,i)=>`<span class="qoc-arq">${PDF_IC(14)}<span>${esc(f.nome)} · ${fmtMB(f.tam)}</span><button type="button" data-qocarm="${i}" aria-label="Remover PDF">×</button></span>`).join("")}
+const qocArqBtns=o=>(o.arqs||[]).length?`<div class="qoc-arqs">${o.arqs.map(f=>`<button type="button" class="qoc-arq" data-qocarq="${esc(f.id)}" data-partes="${f.partes}" data-nome="${esc(f.nome)}" title="Abrir ${esc(f.nome)}">${PDF_IC(14)}<span>${esc(f.nome)}${f.tam?" · "+fmtMB(f.tam):""}</span></button>`).join("")}</div>`:"";
+async function qocArqOpen(b){const id=b.dataset.qocarq,n=+b.dataset.partes||1,nome=b.dataset.nome||"anexo.pdf";
+  const w=window.open("","_blank");if(w)w.document.write("<title>Abrindo PDF…</title><p style='font-family:sans-serif;padding:20px'>Abrindo "+esc(nome)+"…</p>");
+  try{let url=QARQ[id];if(!url){if(!SESS.db)throw new Error("sem banco");let b64="";for(let i=1;i<=n;i++){const d=await SESS.db.doc("qocfoto/"+id+"-"+i).get();if(!d.exists)throw new Error("parte "+i+" não encontrada");b64+=d.data().b64||""}
+      const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);url=QARQ[id]=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}))}
+    if(w)w.location.href=url;else{const a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove()}}
+  catch(e){if(w)w.close();toast("Não consegui abrir o PDF ("+(e&&e.message||"erro")+")")}}/* cache das fotos: id -> dataURL */
 const QOC_MAXF=6;
 /* tipo de licença: qua (quadriciclo) ou bug (buggy) */
 const QK=k=>k==="bug"?{k:"bug",L:BUG,col:"bug",key:bugKey,cat:"Buggy",veic:"buggy",lic:"LICENÇA DE BUGGY",page:"bug/",list:"buggy",table:()=>bugTable(),sticker:a=>bugSticker(a),pdf:(p,b)=>saveBugPDF(p,b),print:a=>{bugPrintList=[a,a]},snap:a=>snapBug(a)}
@@ -2403,15 +2416,22 @@ async function qocFoto(id){if(QOCF[id])return QOCF[id];if(!SESS.db)return null;t
 function qocFill(m){m.querySelectorAll("img[data-qocf]").forEach(async im=>{const s=await qocFoto(im.dataset.qocf);if(s)im.src=s;else im.alt="Foto indisponível"})}
 function qocThumbs(){const el=$("#qocThumbs");if(!el)return;el.innerHTML=qocNovas.map((f,i)=>`<div class="qoc-th"><img src="${f.src}" alt=""><button type="button" data-qocrm="${i}" aria-label="Remover foto">×</button></div>`).join("");
   const n=$("#qocFN");if(n)n.textContent=qocNovas.length?qocNovas.length+" foto(s) anexada(s)":"Nenhuma foto anexada"}
-function qocOpen(p,keep,kind){if(kind)qocKind=kind;const K=QK(qocKind),a=K.L.find(x=>x.proc===p);if(!a)return;qocProc=p;if(!keep)qocNovas=[];
+function qocOpen(p,keep,kind){if(kind)qocKind=kind;const K=QK(qocKind),a=K.L.find(x=>x.proc===p);if(!a)return;qocProc=p;if(!keep){qocNovas=[];qocArqs=[]}
   let m=$("#qocModal");
   if(!m){m=document.createElement("div");m.className="modal";m.id="qocModal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.style.width="min(680px,calc(100% - 32px))";document.body.appendChild(m);
     m.addEventListener("submit",e=>{e.preventDefault();qocSave(e.submitter)});
+    m.addEventListener("change",async e=>{if(e.target.id!=="qocPdf")return;const fs=[...e.target.files];e.target.value="";
+      for(const f of fs){if(qocArqs.length>=QOC_MAXA){toast("Máximo de "+QOC_MAXA+" PDFs por observação");break}
+        if(f.type!=="application/pdf"&&!/\.pdf$/i.test(f.name)){toast(f.name+" não é PDF");continue}
+        if(f.size>QOC_MAXMB*1048576){toast(f.name+" tem mais de "+QOC_MAXMB+" MB");continue}
+        try{qocArqs.push({nome:f.name||"anexo.pdf",tam:f.size,b64:await qocB64(f)});qocArqList()}catch(_){toast("Não consegui ler "+f.name)}}});
     m.addEventListener("change",async e=>{if(e.target.id!=="qocFile")return;const fs=[...e.target.files];e.target.value="";
       for(const f of fs){if(qocNovas.length>=QOC_MAXF){toast("Máximo de "+QOC_MAXF+" fotos por observação");break}if(!/^image\//.test(f.type)){toast(f.name+" não é imagem");continue}
         try{qocNovas.push(await qocImg(f));qocThumbs()}catch(_){toast("Não consegui ler "+f.name)}}});
     m.addEventListener("click",e=>{
       const r=e.target.closest("[data-qocrm]");if(r){qocNovas.splice(+r.dataset.qocrm,1);qocThumbs();return}
+      const ar=e.target.closest("[data-qocarm]");if(ar){qocArqs.splice(+ar.dataset.qocarm,1);qocArqList();return}
+      const ao=e.target.closest("[data-qocarq]");if(ao){qocArqOpen(ao);return}
       const pd=e.target.closest("[data-qocpdf]");if(pd){qocPDF(qocProc,pd.dataset.qocpdf,pd,qocKind);return}
       const im=e.target.closest(".qoc-g img");if(im&&im.src.startsWith("data:")){const w=window.open();if(w){w.document.write('<title>Foto</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="'+im.src+'" style="max-width:100%;max-height:100vh">')}return}
       const d=e.target.closest("[data-qocdel]");if(d){if(!armDelete(d))return;qocDel(d.dataset.qocdel)}})}
@@ -2428,14 +2448,15 @@ function qocOpen(p,keep,kind){if(kind)qocKind=kind;const K=QK(qocKind),a=K.L.fin
       <label>Matrícula / ID funcional<input id="qocMat" placeholder="Opcional" autocomplete="off" value="${esc((L[0]&&L[0].matricula)||"")}"></label>
       <label>Local<input id="qocLocal" placeholder="Ex.: Praia Grande, próximo ao quiosque" autocomplete="off"></label>
       <label class="full">Motivo / o que ele fez<textarea id="qocMot" required placeholder="Descreva a infração ou o que aconteceu"></textarea></label>
-      <div class="full" style="display:grid;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn sm" style="cursor:pointer;flex-direction:row;color:var(--fg)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Anexar fotos<input type="file" id="qocFile" accept="image/*" multiple hidden></label><span class="t2" id="qocFN" style="font-size:12px">Nenhuma foto anexada</span></div>
-        <div class="qoc-g" id="qocThumbs"></div><small class="t2" style="font-size:11.5px">Foto do chassi, da infração, do local… até ${QOC_MAXF} fotos. Pelo celular, abre a câmera.</small></div>
+      <div class="full" style="display:grid;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn sm" style="cursor:pointer;flex-direction:row;color:var(--fg)"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Anexar fotos<input type="file" id="qocFile" accept="image/*" multiple hidden></label><label class="btn sm" style="cursor:pointer;flex-direction:row;color:var(--fg)">${PDF_IC(16)}Anexar PDF<input type="file" id="qocPdf" accept="application/pdf,.pdf" multiple hidden></label><span class="t2" id="qocFN" style="font-size:12px">Nenhuma foto anexada</span></div>
+        <div class="qoc-arqs" id="qocArqs"></div>
+        <div class="qoc-g" id="qocThumbs"></div><small class="t2" style="font-size:11.5px">Foto do chassi, da infração, do local… até ${QOC_MAXF} fotos. Pelo celular, abre a câmera. PDF: auto de infração, documento, ofício… até ${QOC_MAXA} arquivos de ${QOC_MAXMB} MB.</small></div>
     </div>
     <button class="btn pri" type="submit" style="justify-content:center">${I(IC.check)}Salvar observação</button>
     <div><div class="eyebrow" style="margin-bottom:8px">Histórico de observações (${L.length})</div>
       <div style="display:grid;gap:8px">${L.length?L.map(o=>`<div class="qoc-it"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}${o.hora?" às "+esc(o.hora):""}</span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-qocpdf="${esc(o.id)}">${I(IC.dl)}PDF</button><button type="button" class="btn sm ghost danger" data-qocdel="${esc(o.id)}">Excluir</button></span></div>
         ${o.fiscal||o.chassi||o.local?`<small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",o.chassi?"<b>Chassi:</b> "+esc(o.chassi):"",o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>`:""}
-        <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}
+        <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}${qocArqBtns(o)}
         <small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada.</div>`}</div></div></form>`;
   qocThumbs();qocFill(m);
   m.classList.add("on");$("#scrim").classList.add("on");if(!keep)setTimeout(()=>{const t=$("#qocMot");if(t)t.focus()},60)}
@@ -2446,18 +2467,21 @@ async function qocSave(btn){const K=QK(qocKind),a=K.L.find(x=>x.proc===qocProc);
   try{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),fotos=[];
     for(let i=0;i<qocNovas.length;i++){const fid=id+"-"+(i+1);QOCF[fid]=qocNovas[i].src;fotos.push(fid);
       if(SESS.db)await SESS.db.doc("qocfoto/"+fid).set({tipo:K.k,proc:a.proc,oc:id,n:i+1,nome:qocNovas[i].nome,img:qocNovas[i].src,por:SESS.me.email,em:Date.now()})}
-    const o={id,data,hora,chassi,local,motivo,fiscal,matricula,fotos,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
+    const arqs=[];for(let i=0;i<qocArqs.length;i++){const f=qocArqs[i],aid=id+"-a"+(i+1),partes=Math.max(1,Math.ceil(f.b64.length/QOC_PARTE));
+      if(SESS.db)for(let n=0;n<partes;n++)await SESS.db.doc("qocfoto/"+aid+"-"+(n+1)).set({tipo:K.k,proc:a.proc,oc:id,arq:true,nome:f.nome,parte:n+1,partes,b64:f.b64.slice(n*QOC_PARTE,(n+1)*QOC_PARTE),por:SESS.me.email,em:Date.now()});
+      arqs.push({id:aid,nome:f.nome,tam:f.tam,partes})}
+    const o={id,data,hora,chassi,local,motivo,fiscal,matricula,fotos,arqs,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
     a.ocorr=[o,...(a.ocorr||[])].sort((x,y)=>String(y.data+(y.hora||"")).localeCompare(String(x.data+(x.hora||"")))||y.em-x.em);
     await dbSet(K.col,K.key(a.proc),a);
-    logAct(K.cat,"Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length}});
-    qocNovas=[];licRefresh(K.k);qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
+    logAct(K.cat,"Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length,"PDFs anexados":arqs.length}});
+    qocNovas=[];qocArqs=[];licRefresh(K.k);qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
   catch(e){toast("Não consegui salvar a observação ("+(e&&e.code||e&&e.message||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
 function qocDel(id){const K=QK(qocKind),a=K.L.find(x=>x.proc===qocProc);if(!a||!a.ocorr)return;const o=a.ocorr.find(x=>x.id===id);if(!o)return;
-  a.ocorr=a.ocorr.filter(x=>x.id!==id);dbSet(K.col,K.key(a.proc),a);(o.fotos||[]).forEach(f=>{delete QOCF[f];dbDel("qocfoto",f)});
+  a.ocorr=a.ocorr.filter(x=>x.id!==id);dbSet(K.col,K.key(a.proc),a);(o.fotos||[]).forEach(f=>{delete QOCF[f];dbDel("qocfoto",f)});(o.arqs||[]).forEach(f=>{for(let n=1;n<=(f.partes||1);n++)dbDel("qocfoto",f.id+"-"+n)});
   logAct(K.cat,"Excluiu observação",a.proc,a.nome+" · "+dBRs(o.data)+" · "+o.motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(o.data),"Horário":o.hora||"—","Chassi":o.chassi||"—","Motivo":o.motivo,"Fotos":(o.fotos||[]).length}});
   licRefresh(K.k);qocOpen(a.proc,true);toast("Observação excluída")}
-async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.fiscal,o.matricula,o.por,o.em,...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
+async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.fiscal,o.matricula,o.por,o.em,...(o.arqs||[]).map(f=>f.nome+":"+f.tam),...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
 async function qocPDF(p,id,btn,kind){const K=QK(kind||"qua"),a=K.L.find(x=>x.proc===p),o=a&&(a.ocorr||[]).find(x=>x.id===id);if(!o)return;
   if(!window.jspdf){toast("Gerador de PDF ainda carregando. Tente de novo em instantes");return}
   btn&&(btn.disabled=true);
@@ -2489,6 +2513,8 @@ async function qocPDF(p,id,btn,kind){const K=QK(kind||"qua"),a=K.L.find(x=>x.pro
           doc.setDrawColor(...line);doc.rect(xx-.4,y-.4,iw+.8,ih+.8,"S");doc.addImage(imgs[n],"JPEG",xx,y,iw,ih);
           doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...gray);doc.text("Foto "+(n+1),M+c*(gw+6)+gw/2,y+ih+4,{align:"center"})});
         y+=rh+9}}
+    if((o.arqs||[]).length){if(y+10+o.arqs.length*5>262)page();doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...gray);doc.text("DOCUMENTOS ANEXADOS (PDF) · guardados no sistema junto a este registro",M,y);y+=5;
+      doc.setFont("helvetica","normal");doc.setFontSize(10);doc.setTextColor(...ink);o.arqs.forEach((f,i)=>{doc.text(doc.splitTextToSize((i+1)+". "+f.nome+(f.tam?" ("+fmtMB(f.tam)+")":""),W-2*M)[0],M+2,y);y+=5});y+=3}
     if(y>246)page();y=Math.max(y+12,258);doc.setDrawColor(...ink);doc.setLineWidth(.3);
     [[M,o.fiscal||"",o.matricula?"Fiscal · Matrícula "+o.matricula:"Fiscal responsável"],[M+cw+8,"","Secretaria Municipal de Mobilidade Urbana"]].forEach(([xx,nm,t])=>{doc.line(xx,y,xx+cw,y);let yy=y+4.5;if(nm){doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(...ink);doc.text(doc.splitTextToSize(nm,cw)[0],xx+cw/2,yy,{align:"center"});yy+=4.6}doc.setFont("helvetica","normal");doc.setFontSize(8.5);doc.setTextColor(...gray);doc.text(t,xx+cw/2,yy,{align:"center"})});
     const tp=doc.getNumberOfPages();for(let i=1;i<=tp;i++){doc.setPage(i);doc.setFontSize(6.4);doc.setTextColor(...gray);doc.setFont("helvetica","normal");
@@ -2523,7 +2549,7 @@ function licPage(k){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=K.L.fin
   <section class="card s8"><div class="card-h"><div><h2>Observações / ocorrências (${L.length})</h2><p>Infrações e ocorrências registradas para este processo, com fotos e PDF</p></div></div>
     <div id="qpOcs" style="display:grid;gap:10px">${L.length?L.map(o=>`<div class="qoc-it"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}${o.hora?" às "+esc(o.hora):""}</span><button type="button" class="btn sm" data-qppdf="${esc(o.id)}">${I(IC.dl)}PDF</button></div>
       <small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",o.chassi?"<b>Chassi:</b> "+esc(o.chassi):"",o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>
-      <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}
+      <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}${qocArqBtns(o)}
       <small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada para este processo.</div>`}</div></section>
   <section class="card s4${cx}"><div class="card-h"><div><h2>Etiqueta</h2><p>Selo de identificação do processo</p></div></div><div style="width:100%;max-width:380px;margin:8px auto">${K.sticker(a)}</div></section>${k==="qua"?`<div class="lp-all"><button type="button" class="btn" id="lpAll">${lpAll===a.proc?"Mostrar menos":"Mais opções e dados"}</button></div>`:""}</div>`}
 function licPageAfter(k,v){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=K.L.find(x=>x.proc===pp);if(!a)return;
@@ -2540,6 +2566,7 @@ function licPageAfter(k,v){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=
       dbSet("qua",quaKey(a.proc),a);const df=diffQua(antes,a);logAct("Quadriciclo","Editou chassis",a.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapQua(a)});quaRefresh();toast("Chassis do processo "+a.proc+" salvos")}}
   if(v.__h)v.removeEventListener("click",v.__h);v.addEventListener("click",v.__h=e=>{
     const pd=e.target.closest("[data-qppdf]");if(pd){qocPDF(a.proc,pd.dataset.qppdf,pd,k);return}
+    const ao=e.target.closest("[data-qocarq]");if(ao){qocArqOpen(ao);return}
     const im=e.target.closest(".qoc-g img");if(im&&im.src.startsWith("data:")){const w=window.open();if(w)w.document.write('<title>Foto</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="'+im.src+'" style="max-width:100%;max-height:100vh">')}})}
 VIEWS.quaproc=()=>licPage("qua");VIEWS.quaproc.after=v=>licPageAfter("qua",v);
 VIEWS.bugproc=()=>licPage("bug");VIEWS.bugproc.after=v=>licPageAfter("bug",v);
