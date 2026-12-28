@@ -2039,7 +2039,7 @@ function refreshData(){
     if(h==="buggy"){bugTable();if(bugSel)bugPreview();return}
     if(h==="documentos"){docTable();docDicasShow();return}
     if(h==="backup"){if(isOwner()){logTable();backupStats()}return}
-    if((chEd||prEd)&&h.startsWith("qua/")&&$("#qpChF"))return; /* editando chassis ou processo: não redesenhar por causa de outro computador */
+    if((chEd&&h.startsWith("qua/")&&$("#qpChF"))||(prEd&&h.startsWith(QK(prEd.k).page)&&$("#qpPrF")))return; /* editando chassis ou processo: não redesenhar por causa de outro computador */
     if(h==="usuarios"&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("form"))return;
     if($("#modal").classList.contains("on")) return;
     const dr=$("#drawer"), openId=dr.classList.contains("on")?dr.dataset.id:null, sy=window.scrollY;
@@ -2419,8 +2419,8 @@ async function qocArqOpen(b){const id=b.dataset.qocarq,n=+b.dataset.partes||1,no
   catch(e){if(w)w.close();toast("Não consegui abrir o PDF ("+(e&&e.message||"erro")+")")}}/* cache das fotos: id -> dataURL */
 const QOC_MAXF=6;
 /* tipo de licença: qua (quadriciclo) ou bug (buggy) */
-const QK=k=>k==="bug"?{k:"bug",L:BUG,col:"bug",key:bugKey,cat:"Buggy",veic:"buggy",lic:"LICENÇA DE BUGGY",page:"bug/",list:"buggy",table:()=>bugTable(),sticker:a=>bugSticker(a),pdf:(p,b)=>saveBugPDF(p,b),print:a=>{bugPrintList=[a,a]},snap:a=>snapBug(a)}
-  :{k:"qua",L:QUA,col:"qua",key:quaKey,cat:"Quadriciclo",veic:"quadriciclo",lic:"LICENÇA DE QUADRICICLO",page:"qua/",list:"quadriciclo",table:()=>quaTable(),sticker:a=>quaSticker(a),pdf:(p,b)=>saveQuaPDF(p,b),print:a=>{quaPrintList=[a,a]},snap:a=>snapQua(a)};
+const QK=k=>k==="bug"?{k:"bug",L:BUG,col:"bug",key:bugKey,cat:"Buggy",veic:"buggy",lic:"LICENÇA DE BUGGY",page:"bug/",list:"buggy",table:()=>bugTable(),sticker:a=>bugSticker(a),pdf:(p,b)=>saveBugPDF(p,b),print:a=>{bugPrintList=[a,a]},snap:a=>snapBug(a),diff:diffBug,stat:BSTAT,docs:[]}
+  :{k:"qua",L:QUA,col:"qua",key:quaKey,cat:"Quadriciclo",veic:"quadriciclo",lic:"LICENÇA DE QUADRICICLO",page:"qua/",list:"quadriciclo",table:()=>quaTable(),sticker:a=>quaSticker(a),pdf:(p,b)=>saveQuaPDF(p,b),print:a=>{quaPrintList=[a,a]},snap:a=>snapQua(a),diff:diffQua,stat:QSTAT,docs:QDOC};
 function licRefresh(k){QK(k).table();if(String(location.hash).startsWith("#"+QK(k).page))route(true)}
 function qocImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error("leitura"));fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error("imagem"));im.onload=()=>{
   let mx=1600,q=.8,out="";for(let k=0;k<6;k++){const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<850000)break;mx=Math.round(mx*.8);q=Math.max(.55,q-.08)}
@@ -2561,52 +2561,53 @@ async function qocPDF(p,id,btn,kind){const K=QK(kind||"qua"),a=K.L.find(x=>x.pro
 /* Tela de um processo (quadriciclo #qua/<processo>, buggy #bug/<processo>) dentro do app */
 /* chEd: edição de chassis aberta {proc,cru,ini,vals}; sobrevive a qualquer redesenho da tela */
 let chEd=null;
-/* prEd: o mesmo para os dados do processo (número, requerente, CADASTUR, situação e documentos) */
+/* prEd: o mesmo para os dados do processo, quadriciclo ou buggy: {k,proc,cru,ini,vals}. Documentos só no quadriciclo */
 let prEd=null;
 const QPRF=[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]];
-const quaPrForm=a=>{const op=(l,v)=>[...new Set([...l,v])].map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
+const licPrForm=(k,a)=>{const K=QK(k),op=(l,v)=>[...new Set([...l,v])].map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
   return `<form id="qpPrF" class="aut-form qpr-f" autocomplete="off" style="display:none">
     <label>Nº do processo<input name="proc" required inputmode="numeric" maxlength="9" value="${esc(a.proc)}" placeholder="0000-2026"></label>
     <label>Requerente<input name="nome" required value="${esc(a.nome||"")}" placeholder="Nome completo"></label>
     <label>CADASTUR (CNPJ)<input name="cadastur" inputmode="numeric" maxlength="18" value="${esc(fmtCnpj(a.cadastur||""))}" placeholder="00.000.000/0001-00"></label>
-    <label>Situação<select name="obs">${op(QSTAT,a.obs||"Incompleto")}</select></label>
-    ${QDOC.map(([k,l])=>`<label>${l}<select name="${k}">${op(["Ok","Não trouxe","—"],a[k]||"—")}</select></label>`).join("")}
+    <label>Situação<select name="obs">${op(K.stat,a.obs||"Incompleto")}</select></label>
+    ${K.docs.map(([d,l])=>`<label>${l}<select name="${d}">${op(["Ok","Não trouxe","—"],a[d]||"—")}</select></label>`).join("")}
     <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${I(IC.check)}Salvar alterações</button><button class="btn" type="button" id="qpPrX">Cancelar</button></div></form>`};
 /* Troca o número: copia o processo como está no banco para o número novo e apaga o antigo, tudo ou nada */
-async function quaRenum(velho,campos){const kv=quaKey(velho),kn=quaKey(campos.proc);let novo=null;
-  if(SESS.db){const de=SESS.db.doc("qua/"+kv),pa=SESS.db.doc("qua/"+kn);
+async function licRenum(K,velho,campos){const kv=K.key(velho),kn=K.key(campos.proc);let novo=null;
+  if(SESS.db){const de=SESS.db.doc(K.col+"/"+kv),pa=SESS.db.doc(K.col+"/"+kn);
     novo=await SESS.db.runTransaction(async t=>{const s=await t.get(de),d=await t.get(pa);
       if(!s.exists)throw new Error("este processo foi excluído ou renumerado por outra pessoa");
       if(d.exists)throw new Error("o processo "+campos.proc+" já está cadastrado");
       const n={...structuredClone(s.data()),...campos};t.set(pa,n);t.delete(de);return n})}
-  let o=QUA.find(x=>x.proc===campos.proc)||QUA.find(x=>x.proc===velho);
-  if(o)Object.assign(o,novo||campos);else QUA.push(o=novo);
+  let o=K.L.find(x=>x.proc===campos.proc)||K.L.find(x=>x.proc===velho);
+  if(o)Object.assign(o,novo||campos);else K.L.push(o=novo);
   fbPush(o,false);return o}
-function quaPrBind(a){const F=$("#qpPrF"),bt=$("#qpPrEd");if(!F||!bt)return;
-  const le=()=>Object.fromEntries(QPRF.map(([c])=>[c,F.elements[c].value]));
+function licPrBind(k,a){const K=QK(k),F=$("#qpPrF"),bt=$("#qpPrEd");if(!F||!bt)return;
+  const cs=QPRF.filter(([c])=>F.elements[c]);
+  const le=()=>Object.fromEntries(cs.map(([c])=>[c,F.elements[c].value]));
   const abre=()=>{F.style.display="";["#qpMeta","#qpDocs","#qpPrEd","#qpChEd"].forEach(i=>{const e=$(i);if(e)e.style.display="none"})};
-  bt.onclick=()=>{const x=le();prEd={proc:a.proc,cru:{...a},ini:x,vals:x};abre();F.elements.nome.focus({preventScroll:true});F.scrollIntoView({behavior:"smooth",block:"center"})};
-  if(prEd&&prEd.proc===a.proc){QPRF.forEach(([c])=>{F.elements[c].value=prEd.vals[c]});abre()}
+  bt.onclick=()=>{const x=le();prEd={k,proc:a.proc,cru:{...a},ini:x,vals:x};abre();F.elements.nome.focus({preventScroll:true});F.scrollIntoView({behavior:"smooth",block:"center"})};
+  if(prEd&&prEd.k===k&&prEd.proc===a.proc){cs.forEach(([c])=>{F.elements[c].value=prEd.vals[c]});abre()}
   F.addEventListener("input",e=>{const i=e.target;if(i.name==="proc")i.value=fmtProc(i.value);if(i.name==="cadastur")i.value=fmtCnpj(i.value);if(prEd)prEd.vals=le()});
   $("#qpPrX").onclick=()=>{prEd=null;route(true)};
   F.onsubmit=async e=>{e.preventDefault();const E=prEd;if(!E||E.salvando)return;
-    const o=QUA.find(x=>x.proc===a.proc);if(!o){toast("Não salvou: este processo foi excluído ou renumerado por outra pessoa");return}
+    const o=K.L.find(x=>x.proc===a.proc);if(!o){toast("Não salvou: este processo foi excluído ou renumerado por outra pessoa");return}
     const n=le();["proc","nome"].forEach(c=>{n[c]=n[c].trim()});
     if(!n.proc||!n.nome){toast("Informe o processo e o requerente");return}
-    const mud=QPRF.map(([c])=>c).filter(c=>difere(n[c],E.ini[c]));
+    const mud=cs.map(([c])=>c).filter(c=>difere(n[c],E.ini[c]));
     if(!mud.length){prEd=null;route(true);toast("Nenhum dado foi alterado");return}
-    if(mud.includes("proc")&&QUA.some(x=>x!==o&&quaKey(x.proc)===quaKey(n.proc))){toast("O processo "+n.proc+" já está cadastrado");return}
-    if(!confereEdicao(QPRF,mud,E.cru,o,n))return;
+    if(mud.includes("proc")&&K.L.some(x=>x!==o&&K.key(x.proc)===K.key(n.proc))){toast("O processo "+n.proc+" já está cadastrado");return}
+    if(!confereEdicao(cs,mud,E.cru,o,n))return;
     const antes={...o},campos={editadoPor:SESS.me.email,editadoEm:Date.now()};mud.forEach(c=>{campos[c]=n[c]});if(campos.proc)campos.num=campos.proc;
     let f=o;
-    if(quaKey(n.proc)!==quaKey(antes.proc)){const sb=F.querySelector("button[type=submit]");E.salvando=true;sb.disabled=true;
-      try{f=await quaRenum(antes.proc,campos)}catch(x){E.salvando=false;sb.disabled=false;toast("Não salvou: "+(x&&(x.code||x.message)||"erro"));return}}
-    else{Object.assign(o,campos);dbUpd("qua",quaKey(antes.proc),campos,o)}
-    const df=diffQua(antes,f);logAct("Quadriciclo","Editou processo",f.proc,"Alterou: "+df.map(x=>x.c).join(", "),null,{campos:df,snapshot:snapQua(f)});
+    if(K.key(n.proc)!==K.key(antes.proc)){const sb=F.querySelector("button[type=submit]");E.salvando=true;sb.disabled=true;
+      try{f=await licRenum(K,antes.proc,campos)}catch(x){E.salvando=false;sb.disabled=false;toast("Não salvou: "+(x&&(x.code||x.message)||"erro"));return}}
+    else{Object.assign(o,campos);dbUpd(K.col,K.key(antes.proc),campos,o)}
+    const df=K.diff(antes,f);logAct(K.cat,"Editou processo",f.proc,"Alterou: "+df.map(x=>x.c).join(", "),null,{campos:df,snapshot:K.snap(f)});
     if(prEd===E)prEd=null;
-    if(f.proc!==antes.proc){if(lpAll===antes.proc)lpAll=f.proc;if(quaSel===antes.proc)quaSel=f.proc;
-      if(location.hash==="#qua/"+encodeURIComponent(antes.proc)){location.replace("#qua/"+encodeURIComponent(f.proc));toast("Processo "+f.proc+" atualizado");return}}
-    quaRefresh();toast("Processo "+f.proc+" atualizado")}}
+    if(f.proc!==antes.proc){if(lpAll===antes.proc)lpAll=f.proc;if(k==="qua"&&quaSel===antes.proc)quaSel=f.proc;if(k==="bug"&&bugSel===antes.proc)bugSel=f.proc;
+      if(location.hash==="#"+K.page+encodeURIComponent(antes.proc)){location.replace("#"+K.page+encodeURIComponent(f.proc));toast("Processo "+f.proc+" atualizado");return}}
+    licRefresh(k);toast("Processo "+f.proc+" atualizado")}}
 let lpAll=null,quaPageProc=null,quaBackY=null,bugPageProc=null,bugBackY=null;
 function quaRefresh(){licRefresh("qua")}
 function licRevoke(k,a){const K=QK(k),c={revogada:true,revogadoPor:SESS.me.email,revogadoEm:Date.now()};a=K.L.find(x=>x.proc===a.proc)||a;Object.assign(a,c);dbUpd(K.col,K.key(a.proc),c,a);logAct(K.cat,"Revogou autorização",a.proc,a.nome,null,{campos:[{c:"Situação",a:a.obs,d:"Revogada"}],snapshot:K.snap(a)});licRefresh(k);if(k==="qua"&&quaSel===a.proc)quaPreview();if(k==="bug"&&bugSel===a.proc)bugPreview();toast("Autorização "+a.proc+" revogada")}
@@ -2621,8 +2622,8 @@ function licPage(k){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=K.L.fin
   const cx=k==="qua"?" cel-x":"",kx=(t,v)=>kv(t,v).replace("<div>",`<div class="${cx}">`),temCh=QCHF.some(([c])=>a[c]),volta=k==="qua"&&licFrom==="pesquisa"&&isCel();
   return `<div class="grid${k==="qua"?" lp"+(lpAll===a.proc?" all":""):""}">
   <section class="card s12"><div class="card-h" style="align-items:flex-start;flex-wrap:wrap;gap:12px"><div><a href="#${volta?"pesquisa":K.list}" class="btn sm" style="margin-bottom:10px"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>${volta?"Voltar à pesquisa":"Voltar à lista"}</a><div class="eyebrow${cx}">Licença de ${nm} · processo</div><h2 style="font-size:24px;margin-top:4px">${esc(a.proc)} <span class="pill ${pc}" style="vertical-align:middle;margin-left:6px">${esc(st)}</span>${L.length?` <span class="pill p-crit" style="vertical-align:middle">${QOC_IC(12)} ${L.length} observaç${L.length>1?"ões":"ão"}</span>`:""}</h2><p style="font-size:15px;font-weight:700;color:var(--fg);margin-top:4px">${esc(a.nome)}</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn qoc-b${L.length?" has":""}" id="qpOc">${QOC_IC(16)}Registrar observação</button>${k==="qua"?`<button class="btn${cx}" id="qpPrEd">Editar processo</button>`:""}<button class="btn${cx}" id="qpPrint">Imprimir etiqueta</button><button class="btn${cx}" id="qpPdf">${I(IC.dl)}PDF da etiqueta</button>${a.revogada?`<button class="btn${cx}" id="qpReat">Reativar</button>`:`<button class="btn danger${cx}" id="qpRev">Revogar</button>`}</div></div>
-    <dl class="meta" id="qpMeta" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${kx("Processo",dd(a.proc))}${kx("Requerente",dd(a.nome))}${kv("CADASTUR (CNPJ)",a.cadastur?esc(fmtCnpj(a.cadastur)):"—")}${kx("Situação",esc(st))}${kx("Código do selo (QR)",dd(a.code))}${kx("Cadastrado por",quem(a.criadoNome||a.criadoPor,a.emitida))}${a.editadoPor?kx("Última edição",quem(a.editadoPor,a.editadoEm)):""}${a.revogada?kx("Revogada por",quem(a.revogadoPor,a.revogadoEm)):""}</dl>${k==="qua"?quaPrForm(a):""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn qoc-b${L.length?" has":""}" id="qpOc">${QOC_IC(16)}Registrar observação</button><button class="btn${cx}" id="qpPrEd">Editar processo</button><button class="btn${cx}" id="qpPrint">Imprimir etiqueta</button><button class="btn${cx}" id="qpPdf">${I(IC.dl)}PDF da etiqueta</button>${a.revogada?`<button class="btn${cx}" id="qpReat">Reativar</button>`:`<button class="btn danger${cx}" id="qpRev">Revogar</button>`}</div></div>
+    <dl class="meta" id="qpMeta" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${kx("Processo",dd(a.proc))}${kx("Requerente",dd(a.nome))}${kv("CADASTUR (CNPJ)",a.cadastur?esc(fmtCnpj(a.cadastur)):"—")}${kx("Situação",esc(st))}${kx("Código do selo (QR)",dd(a.code))}${kx("Cadastrado por",quem(a.criadoNome||a.criadoPor,a.emitida))}${a.editadoPor?kx("Última edição",quem(a.editadoPor,a.editadoEm)):""}${a.revogada?kx("Revogada por",quem(a.revogadoPor,a.revogadoEm)):""}</dl>${licPrForm(k,a)}
     ${k==="qua"?`<div style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="eyebrow">Chassis dos quadriciclos</div><button type="button" class="btn sm${cx}" id="qpChEd">Editar chassis</button></div>
       <div class="qch-w" id="qpCh">${QCH.map(([c,l],i)=>`<div class="qch-t${i?"":" guia"}${a[c]||chExt(a,c)||(!i&&!temCh)?"":cx}"><small>${i?l:"Chassi A"}${i?"":` <span class="qch-g">GUIA</span>`}</small><b>${a[c]?esc(a[c]):`<span class="t2" style="font-weight:500;font-family:var(--f-body,inherit);letter-spacing:0;font-size:13px">Não informado</span>`}</b><span class="qch-tp${a[chTp(c)]?"":cx}">Tipo: ${a[chTp(c)]?`<b>${esc(a[chTp(c)])}</b>`:"não informado"}</span><span class="qch-tp${a[chAn(c)]?"":cx}">Ano: ${a[chAn(c)]?`<b>${esc(a[chAn(c)])}</b>`:"não informado"}</span><span class="qch-tp${a[chCo(c)]?"":cx}">Cor: ${a[chCo(c)]?`<b>${esc(a[chCo(c)])}</b>`:"não informada"}</span></div>`).join("")}</div>
       <form id="qpChF" class="qch-w" style="display:none">${QCH.map(([c,l],i)=>`<label class="qch-t${i?"":" guia"}"><small>${i?l:"Chassi A"}${i?"":` <span class="qch-g">GUIA</span>`}</small><input name="${c}" value="${esc(a[c]||"")}" placeholder="Número do chassi" aria-label="Número do ${l}" autocomplete="off" style="text-transform:uppercase"><input name="${chTp(c)}" list="qpTpL" value="${esc(a[chTp(c)]||"")}" placeholder="Tipo do quadriciclo" aria-label="${QTP[i][1]}" autocomplete="off" style="text-transform:uppercase"><input name="${chAn(c)}" data-ano inputmode="numeric" maxlength="9" value="${esc(a[chAn(c)]||"")}" placeholder="Ano" aria-label="${QAN[i][1]}" autocomplete="off"><input name="${chCo(c)}" list="qpCoL" value="${esc(a[chCo(c)]||"")}" placeholder="Cor" aria-label="${QCO[i][1]}" autocomplete="off" style="text-transform:uppercase"></label>`).join("")}${tpList("qpTpL")}${corList("qpCoL")}<div style="display:flex;gap:8px;align-items:end"><button class="btn pri sm" type="submit">${I(IC.check)}Salvar</button><button class="btn sm" type="button" id="qpChX">Cancelar</button></div></form></div>`:""}
@@ -2641,7 +2642,7 @@ function licPageAfter(k,v){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=
   $("#qpPdf").onclick=function(){K.pdf(a.proc,this)};
   const rv=$("#qpRev");if(rv)rv.onclick=()=>{if(confirm("Revogar a autorização do processo "+a.proc+"?"))licRevoke(k,a)};
   const ra=$("#qpReat");if(ra)ra.onclick=()=>licReactivate(k,a);
-  if(k==="qua")quaPrBind(a);
+  licPrBind(k,a);
   const ce=$("#qpChEd");if(ce){const F=$("#qpChF"),V=$("#qpCh"),le=()=>Object.fromEntries(QCHF.map(([c])=>[c,F.elements[c].value])),norm=x=>Object.fromEntries(QCHF.map(([c])=>[c,(c.startsWith("ano")?fmtAno:chUp)(x[c])]));
     const abre=()=>{V.style.display="none";F.style.display="";ce.style.display="none";const pe=$("#qpPrEd");if(pe)pe.style.display="none"};
     ce.onclick=()=>{const x=le();chEd={proc:a.proc,cru:{...a},ini:x,vals:x};abre();F.querySelector("input").focus()};
