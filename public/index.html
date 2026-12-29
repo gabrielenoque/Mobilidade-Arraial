@@ -2316,8 +2316,8 @@ const QF={q:"",st:"Todos",page:0,cur:[]};
 const QSTAT=["Completo","Incompleto","Cancelado"], QDOC=[["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Reg. fiscal"],["danfe","DANF-E"]];
 const QCH=[["chassiA","Chassi A (Guia)"],["chassiB","Chassi B"],["chassiC","Chassi C"]];
 /* Tipo, ano e cor do quadriciclo de cada chassi: chassiA → tipoA, anoA, corA. A cor também é texto livre com sugestões. Tipo é texto livre, com sugestão dos já usados; ano aceita 2024 ou 2024/2025. Nunca alteram a Situação */
-const chTp=c=>c.replace("chassi","tipo"),chAn=c=>c.replace("chassi","ano"),chCo=c=>c.replace("chassi","cor"),chDe=l=>l.replace("Chassi","chassi"),QTP=QCH.map(([c,l])=>[chTp(c),"Tipo do "+chDe(l)]),QAN=QCH.map(([c,l])=>[chAn(c),"Ano do "+chDe(l)]),QCO=QCH.map(([c,l])=>[chCo(c),"Cor do "+chDe(l)]),QCHF=[...QCH,...QTP,...QAN,...QCO,["definido","Definição dos chassis"]];
-/* Definição geral do processo (campo definido), uma só para os três chassis. Vazio, nos processos antigos, vale "Não definido". Nunca altera a Situação */
+const chTp=c=>c.replace("chassi","tipo"),chAn=c=>c.replace("chassi","ano"),chCo=c=>c.replace("chassi","cor"),chDe=l=>l.replace("Chassi","chassi"),QTP=QCH.map(([c,l])=>[chTp(c),"Tipo do "+chDe(l)]),QAN=QCH.map(([c,l])=>[chAn(c),"Ano do "+chDe(l)]),QCO=QCH.map(([c,l])=>[chCo(c),"Cor do "+chDe(l)]),QCHF=[...QCH,...QTP,...QAN,...QCO],QCHE=[...QCHF,["definido","Definição dos chassis"]];
+/* Definição geral do processo (campo definido), uma só para os três chassis. Vazio, nos processos antigos, vale "Não definido". Só se marca em "Editar chassis", na tela do processo. Nunca altera a Situação */
 const DEF_S="Definido pelo proprietário",DEF_N="Não definido",defV=v=>v===DEF_S?DEF_S:DEF_N;
 const defSel=(at,v)=>`<label class="qch-df"><span>Definição dos chassis</span><select ${at}>${[DEF_N,DEF_S].map(x=>`<option${x===defV(v)?" selected":""}>${x}</option>`).join("")}</select></label>`;
 const chExt=(a,c)=>[a[chTp(c)],a[chAn(c)],a[chCo(c)]].filter(Boolean).join(" · "),chTudo=(a,c)=>[a[c],chExt(a,c)].filter(Boolean).join(" · ");
@@ -2362,7 +2362,7 @@ function chArrasta(F,campo){
     F.dispatchEvent(new Event("input",{bubbles:true}));
     [de,para].forEach(c=>{const b=caixa(c);b.classList.remove("qch-ok");void b.offsetWidth;b.classList.add("qch-ok")});
     const g=[de,para].includes("chassiA")?campo("chassiA").value.trim():"";
-    toast(`Chassis ${letra(de)} e ${letra(para)} trocados${g?". Novo GUIA: "+g.toUpperCase():""}. ${campo("definido").value===DEF_S?"Confira a definição e salve":"Falta salvar"}`)};
+    toast(`Chassis ${letra(de)} e ${letra(para)} trocados${g?". Novo GUIA: "+g.toUpperCase():""}. ${(campo("definido")||{}).value===DEF_S?"Confira a definição e salve":"Falta salvar"}`)};
   F.addEventListener("keydown",e=>{const m=e.target.closest("[data-chmv]"),d={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!m||!d)return;
     e.preventDefault();const i=QCH.findIndex(([c])=>c===m.closest("[data-chbox]").dataset.chbox),n=QCH[i+d];if(n){troca(QCH[i][0],n[0]);caixa(n[0]).querySelector("[data-chmv]").focus()}});
   F.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-chbox]"),mv=e.target.closest("[data-chmv]");
@@ -2388,9 +2388,9 @@ const chBanner=a=>{const R=chRep(a,a.proc);return R.length?`<div class="qch-bn" 
 const quaOk=v=>String(v||"").trim().toLowerCase()==="ok";
 const quaKey=p=>String(p).replace(/[^A-Za-z0-9_-]/g,"-");
 function quaDraft(){const f=id=>$(id)?$(id).value:"";const p=f("#qProc").trim();
-  return {proc:p,num:p,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:fmtCnpj(f("#qCad")),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),chassiA:chUp(f("#qchassiA")),chassiB:chUp(f("#qchassiB")),chassiC:chUp(f("#qchassiC")),tipoA:chUp(f("#qtipoA")),tipoB:chUp(f("#qtipoB")),tipoC:chUp(f("#qtipoC")),anoA:fmtAno(f("#qanoA")),anoB:fmtAno(f("#qanoB")),anoC:fmtAno(f("#qanoC")),corA:chUp(f("#qcorA")),corB:chUp(f("#qcorB")),corC:chUp(f("#qcorC")),definido:defV(f("#qdefinido")),placa:"",code:quaDraft.code||(quaDraft.code=autCode("QD")),emitida:Date.now(),draft:true}}
+  return {proc:p,num:p,nome:f("#qNome").trim(),obs:f("#qObs")||"Completo",cadastur:fmtCnpj(f("#qCad")),apolices:f("#qApo"),certificados:f("#qCer"),regfiscal:f("#qReg"),danfe:f("#qDan"),chassiA:chUp(f("#qchassiA")),chassiB:chUp(f("#qchassiB")),chassiC:chUp(f("#qchassiC")),tipoA:chUp(f("#qtipoA")),tipoB:chUp(f("#qtipoB")),tipoC:chUp(f("#qtipoC")),anoA:fmtAno(f("#qanoA")),anoB:fmtAno(f("#qanoB")),anoC:fmtAno(f("#qanoC")),corA:chUp(f("#qcorA")),corB:chUp(f("#qcorB")),corC:chUp(f("#qcorC")),placa:"",code:quaDraft.code||(quaDraft.code=autCode("QD")),emitida:Date.now(),draft:true}}
 const snapQua=a=>({"Processo":a.proc,"Requerente":a.nome,"CADASTUR":a.cadastur,...Object.fromEntries(QCH.flatMap(([c,l],i)=>[[l,a[c]||"—"],[QTP[i][1],a[chTp(c)]||"—"],[QAN[i][1],a[chAn(c)]||"—"],[QCO[i][1],a[chCo(c)]||"—"]])),"Definição dos chassis":defV(a.definido),"Situação":a.revogada?"Revogada":a.obs,"Apólices":a.apolices,"Certificados":a.certificados,"Regularidade fiscal":a.regfiscal,"DANF-E":a.danfe,"Código QR":a.code,"Observações":(a.ocorr||[]).length});
-const diffQua=(o,n)=>(o={...o,definido:defV(o.definido)},n={...n,definido:defV(n.definido)},[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],...QCHF,["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])})));
+const diffQua=(o,n)=>(o={...o,definido:defV(o.definido)},n={...n,definido:defV(n.definido)},[["proc","Processo"],["nome","Requerente"],["cadastur","CADASTUR"],...QCHE,["obs","Situação"],["apolices","Apólices"],["certificados","Certificados"],["regfiscal","Regularidade fiscal"],["danfe","DANF-E"]].filter(([k])=>String(o[k]||"")!==String(n[k]||"")).map(([k,c])=>({c,a:dFmt(o[k]),d:dFmt(n[k])})));
 VIEWS.quadriciclo=function(){
   const opt=(l,sel)=>l.map(x=>`<option${x===sel?" selected":""}>${x}</option>`).join(""),docs=["Ok","Não trouxe","—"];
   return `<div class="stat-row" id="quaStats"></div><div class="grid">${topSearch("quaQ","Buscar processo, nome, CADASTUR ou chassi",QF.q)}
@@ -2401,7 +2401,7 @@ VIEWS.quadriciclo=function(){
       <label>Situação<select id="qObs">${opt(QSTAT)}</select></label>
       <label class="full">Requerente<input id="qNome" required placeholder="Nome completo"></label>
       <label class="full">CADASTUR (CNPJ)<input id="qCad" placeholder="00.000.000/0001-00"></label>
-      <div class="full qch-f"><div class="qch-h">Chassis dos quadriciclos</div>${defSel(`id="qdefinido"`)}${CH_DICA}${QCH.map(([k,l],i)=>`<label data-chbox="${k}"><span class="qch-hd"><span>${i?l:`Chassi A <span class="qch-g">GUIA</span>`}</span>${chMv(l)}</span><span class="qch-2"><input id="q${k}" placeholder="Número do chassi" aria-label="Número do ${l}" autocomplete="off" style="text-transform:uppercase"><input id="q${chTp(k)}" list="qTpL" placeholder="Tipo" aria-label="${QTP[i][1]}" autocomplete="off" style="text-transform:uppercase"><input id="q${chAn(k)}" data-ano inputmode="numeric" maxlength="9" placeholder="Ano" aria-label="${QAN[i][1]}" autocomplete="off"><input id="q${chCo(k)}" list="qCoL" placeholder="Cor" aria-label="${QCO[i][1]}" autocomplete="off" style="text-transform:uppercase"></span><span class="qch-av" data-chav="${k}" role="status"></span></label>`).join("")}<span id="qTpW" hidden>${tpList("qTpL")}${corList("qCoL")}</span></div>
+      <div class="full qch-f"><div class="qch-h">Chassis dos quadriciclos</div>${CH_DICA}${QCH.map(([k,l],i)=>`<label data-chbox="${k}"><span class="qch-hd"><span>${i?l:`Chassi A <span class="qch-g">GUIA</span>`}</span>${chMv(l)}</span><span class="qch-2"><input id="q${k}" placeholder="Número do chassi" aria-label="Número do ${l}" autocomplete="off" style="text-transform:uppercase"><input id="q${chTp(k)}" list="qTpL" placeholder="Tipo" aria-label="${QTP[i][1]}" autocomplete="off" style="text-transform:uppercase"><input id="q${chAn(k)}" data-ano inputmode="numeric" maxlength="9" placeholder="Ano" aria-label="${QAN[i][1]}" autocomplete="off"><input id="q${chCo(k)}" list="qCoL" placeholder="Cor" aria-label="${QCO[i][1]}" autocomplete="off" style="text-transform:uppercase"></span><span class="qch-av" data-chav="${k}" role="status"></span></label>`).join("")}<span id="qTpW" hidden>${tpList("qTpL")}${corList("qCoL")}</span></div>
       ${QDOC.map(([k,l],i)=>`<label>${l}<select id="q${["Apo","Cer","Reg","Dan"][i]}">${opt(docs)}</select></label>`).join("")}
       <label class="full">Código QR<input id="qCode" readonly></label>
       <button class="btn pri full" type="submit" style="justify-content:center">${I(IC.check)}Cadastrar processo</button>
@@ -2470,7 +2470,7 @@ function quaChAv(){const f=$("#quaForm");if(f)chAvisa(f,quaDraft(),quaEdit)}
 function quaFormReset(){const f=$("#quaForm");if(!f)return;quaEdit=null;f.reset();$("#qProc").readOnly=false;quaDraft.code=autCode("QD");$("#qCode").value=quaDraft.code;
   const b=f.querySelector("button[type=submit]");if(b&&b.dataset.t)b.innerHTML=b.dataset.t;const c=$("#quaEditCancel");if(c)c.remove();$("#quaFormT").textContent="Novo processo"}
 function quaEditOn(p){const a=QUA.find(x=>x.proc===p);if(!a)return;quaEdit=p;quaSel=null;quaDraft.code=a.code;
-  $("#qProc").value=fmtProc(a.proc)||a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";QCHF.forEach(([k])=>{$("#q"+k).value=k==="definido"?defV(a[k]):a[k]||""});$("#qCode").value=a.code;
+  $("#qProc").value=fmtProc(a.proc)||a.proc;$("#qNome").value=a.nome||"";$("#qObs").value=a.obs;$("#qCad").value=fmtCnpj(a.cadastur);$("#qApo").value=a.apolices||"—";$("#qCer").value=a.certificados||"—";$("#qReg").value=a.regfiscal||"—";$("#qDan").value=a.danfe||"—";QCHF.forEach(([k])=>{$("#q"+k).value=a[k]||""});$("#qCode").value=a.code;
   const b=$("#quaForm button[type=submit]");b.dataset.t=b.innerHTML;b.innerHTML="Salvar alterações";$("#quaFormT").textContent="Editando processo";
   if(!$("#quaEditCancel")){const c=document.createElement("button");c.type="button";c.className="btn full";c.id="quaEditCancel";c.style.justifyContent="center";c.textContent="Cancelar edição";c.onclick=()=>{quaFormReset();quaPreview()};b.after(c)}
   quaCru={...a};quaIni=quaDraft();quaPreview();$("#quaForm").scrollIntoView({behavior:"smooth",block:"center"})}
@@ -2732,18 +2732,18 @@ function licPageAfter(k,v){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=
   const rv=$("#qpRev");if(rv)rv.onclick=()=>{if(confirm("Revogar a autorização do processo "+a.proc+"?"))licRevoke(k,a)};
   const ra=$("#qpReat");if(ra)ra.onclick=()=>licReactivate(k,a);
   licPrBind(k,a);
-  const ce=$("#qpChEd");if(ce){const F=$("#qpChF"),V=$("#qpCh"),le=()=>Object.fromEntries(QCHF.map(([c])=>[c,F.elements[c].value])),norm=x=>Object.fromEntries(QCHF.map(([c])=>[c,(c.startsWith("ano")?fmtAno:c==="definido"?defV:chUp)(x[c])]));
+  const ce=$("#qpChEd");if(ce){const F=$("#qpChF"),V=$("#qpCh"),le=()=>Object.fromEntries(QCHE.map(([c])=>[c,F.elements[c].value])),norm=x=>Object.fromEntries(QCHE.map(([c])=>[c,(c.startsWith("ano")?fmtAno:c==="definido"?defV:chUp)(x[c])]));
     const abre=()=>{const pd=$("#qpDef");if(pd)pd.style.display="none";chAvisa(F,le(),a.proc);V.style.display="none";F.style.display="";ce.style.display="none";const pe=$("#qpPrEd");if(pe)pe.style.display="none"};
     ce.onclick=()=>{const x=le();chEd={proc:a.proc,cru:{...a},ini:x,vals:x};abre();F.querySelector("input").focus()};
-    if(chEd&&chEd.proc===a.proc){QCHF.forEach(([c])=>{F.elements[c].value=chEd.vals[c]});abre()}
+    if(chEd&&chEd.proc===a.proc){QCHE.forEach(([c])=>{F.elements[c].value=chEd.vals[c]});abre()}
     F.oninput=()=>{if(chEd)chEd.vals=le();chAvisa(F,le(),a.proc)};
     chArrasta(F,c=>F.elements[c]);
     $("#qpChX").onclick=()=>{chEd=null;route(true)};
     F.onsubmit=e=>{e.preventDefault();if(!chEd)return;
       const o=QUA.find(x=>x.proc===a.proc);if(!o){toast("Não salvou: este processo foi excluído ou renumerado por outra pessoa");return}
-      const ini=norm(chEd.ini),n=norm(le()),mud=QCHF.map(([c])=>c).filter(c=>difere(n[c],ini[c]));
+      const ini=norm(chEd.ini),n=norm(le()),mud=QCHE.map(([c])=>c).filter(c=>difere(n[c],ini[c]));
       if(!mud.length){chEd=null;route(true);toast("Nenhum chassi foi alterado");return}
-      if(!confereEdicao(QCHF,mud,chEd.cru,o,n))return;
+      if(!confereEdicao(QCHE,mud,chEd.cru,o,n))return;
       if(!chConfirma(n,chNovos(n,mud,o),o.proc))return;
       const antes={...o},campos={editadoPor:SESS.me.email,editadoEm:Date.now()};mud.forEach(c=>{campos[c]=n[c]});Object.assign(o,campos);chEd=null;
       dbUpd("qua",quaKey(o.proc),campos,o);const df=diffQua(antes,o);logAct("Quadriciclo","Editou chassis",o.proc,df.length?"Alterou: "+df.map(x=>x.c).join(", "):"Nenhum campo mudou",null,{campos:df,snapshot:snapQua(o)});quaRefresh();toast("Chassis do processo "+o.proc+" salvos")}}
