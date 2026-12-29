@@ -271,6 +271,7 @@ tr.qoc-row td:first-child{box-shadow:inset 3px 0 0 #DC2626}
 [data-chbox]{cursor:grab}[data-chbox] input{cursor:text}[data-chbox].qch-src{opacity:.45}[data-chbox].qch-alvo{outline:3px dashed #1F55D6;outline-offset:2px}[data-chbox].qch-ok{animation:qchok 1.1s ease-out}@keyframes qchok{0%,40%{box-shadow:0 0 0 3px #16A34A}100%{box-shadow:0 0 0 3px transparent}}
 .qch-gh{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;max-width:260px;display:grid;gap:2px;padding:10px 14px;border-radius:12px;background:#1F55D6;color:#fff;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.3)}.qch-gh b{font-size:14px;overflow-wrap:anywhere}body.qch-drag,body.qch-drag *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 .qch-dica{grid-column:1/-1;font-size:12.5px;line-height:1.45;color:var(--muted);letter-spacing:0;text-transform:none;font-weight:500;font-family:var(--f-body,inherit)}
+.qal{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.qal-t{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--surface-2);color:var(--fg);font:500 12.5px/1.35 var(--f-body,inherit);cursor:pointer;min-width:0}.qal-t:hover,.qal-t:focus-visible{border-color:#DC2626}.qal-t small{display:flex;align-items:center;gap:5px;min-height:18px;font-size:11.5px;font-weight:800;color:var(--muted)}.qal-t b{font-size:13px;font-family:var(--f-mono,monospace);overflow-wrap:anywhere}.qal-t svg{display:none;margin-left:auto}.qal-t[aria-pressed=true]{border-color:#DC2626;box-shadow:inset 0 0 0 1px #DC2626;background:rgba(220,38,38,.08)}.qal-t[aria-pressed=true] svg{display:block}
 .qoc-it.qoc-ed{outline:2px solid #1F55D6;outline-offset:2px}
 .qoc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.qoc-g:empty{display:none}.qoc-th{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2)}.qoc-th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}.qoc-th button{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;cursor:pointer}
 .qoc-it p{margin:0;font-size:13.5px;white-space:pre-wrap;word-break:break-word}.qoc-it small{font-size:11px;color:var(--muted)}
@@ -2069,7 +2070,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v123";window.APPV=APPV;
+const APPV="v124";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2458,6 +2459,14 @@ const TIMBRADO_MU="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBA
 const QOC_IC=n=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true"><path d="M12 2.6 1.4 21.2h21.2z" fill="#DC2626" stroke="#DC2626" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v5.6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.8" r="1.4" fill="#fff"/></svg>`;
 const hojeISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const agoraHM=()=>{const d=new Date();return pad2(d.getHours())+":"+pad2(d.getMinutes())};
+/* Quadriciclo alvo da observação (opcional). O registro guarda o número e uma cópia de letra, tipo, ano e cor do momento: trocar A, B e C depois não muda o que foi registrado */
+let qocAlvo=null,qocTiles=[];
+const alvoL=v=>v?"Chassi "+v.pos+(v.pos==="A"?" (Guia)":""):"",alvoX=v=>v?[v.tipo,v.ano,v.cor].filter(Boolean).join(" · "):"";
+const alvoTxt=o=>[alvoL(o.alvo),o.chassi,alvoX(o.alvo)].filter(Boolean).join(" · ");
+const alvoHoje=(a,o)=>{const k=o.alvo&&chKey(o.chassi);if(!k||chKey(a["chassi"+o.alvo.pos])===k)return "";const h=QCH.find(([c])=>chKey(a[c])===k);return h?" (hoje é o "+h[1]+")":" (hoje não está mais no processo)"};
+const alvoHTML=(a,o)=>o.alvo?"<b>Quadriciclo:</b> "+esc(alvoTxt(o)+alvoHoje(a,o)):o.chassi?'<b>Chassi:</b> '+esc(o.chassi):"";
+function alvoPinta(){const v=$("#qocChassi").value,k=chUp(v);let on=-1;if(qocAlvo)on=k?qocTiles.findIndex(t=>chUp(t.chassi)===k&&t.pos===qocAlvo.pos):qocTiles.findIndex(t=>!t.chassi&&t.pos===qocAlvo.pos);if(qocAlvo&&on<0&&k)on=qocTiles.findIndex(t=>chKey(t.chassi)&&chKey(t.chassi)===chKey(v));
+  document.querySelectorAll("#qocAlvos [data-qocalvo]").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===on)))}
 let qocProc=null,qocKind="qua",qocNovas=[],qocArqs=[],qocEdit=null,qocKeepF=[],qocKeepA=[];const QOCF={},QARQ={};
 const QOC_MAXA=3,QOC_MAXMB=10,QOC_PARTE=700000;
 const fmtMB=b=>(b/1024/1024).toFixed(b<1048576?2:1).replace(".",",")+" MB";
@@ -2489,6 +2498,7 @@ function qocOpen(p,keep,kind,editId){if(kind)qocKind=kind;const K=QK(qocKind),a=
   let m=$("#qocModal");
   if(!m){m=document.createElement("div");m.className="modal";m.id="qocModal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.style.width="min(680px,calc(100% - 32px))";document.body.appendChild(m);
     m.addEventListener("submit",e=>{e.preventDefault();qocSave(e.submitter)});
+    m.addEventListener("input",e=>{if(e.target.id!=="qocChassi"||qocKind!=="qua")return;const k=chKey(e.target.value),t=k&&qocTiles.find(t=>chKey(t.chassi)===k);qocAlvo=t?{pos:t.pos,tipo:t.tipo,ano:t.ano,cor:t.cor}:null;alvoPinta()});
     m.addEventListener("change",async e=>{if(e.target.id!=="qocPdf")return;const fs=[...e.target.files];e.target.value="";
       for(const f of fs){if(qocKeepA.length+qocArqs.length>=QOC_MAXA){toast("Máximo de "+QOC_MAXA+" PDFs por observação");break}
         if(f.type!=="application/pdf"&&!/\.pdf$/i.test(f.name)){toast(f.name+" não é PDF");continue}
@@ -2498,6 +2508,7 @@ function qocOpen(p,keep,kind,editId){if(kind)qocKind=kind;const K=QK(qocKind),a=
       for(const f of fs){if(qocKeepF.length+qocNovas.length>=QOC_MAXF){toast("Máximo de "+QOC_MAXF+" fotos por observação");break}if(!/^image\//.test(f.type)){toast(f.name+" não é imagem");continue}
         try{qocNovas.push(await qocImg(f));qocThumbs()}catch(_){toast("Não consegui ler "+f.name)}}});
     m.addEventListener("click",e=>{
+      const al=e.target.closest("[data-qocalvo]");if(al){const t=qocTiles[+al.dataset.qocalvo],on=al.getAttribute("aria-pressed")==="true";qocAlvo=on?null:{pos:t.pos,tipo:t.tipo,ano:t.ano,cor:t.cor};$("#qocChassi").value=on?"":t.chassi;alvoPinta();return}
       const r=e.target.closest("[data-qocrm]");if(r){qocNovas.splice(+r.dataset.qocrm,1);qocThumbs();return}
       const ar=e.target.closest("[data-qocarm]");if(ar){qocArqs.splice(+ar.dataset.qocarm,1);qocArqList();return}
       const kf=e.target.closest("[data-qockf]");if(kf){qocKeepF.splice(+kf.dataset.qockf,1);qocThumbs();return}
@@ -2508,7 +2519,8 @@ function qocOpen(p,keep,kind,editId){if(kind)qocKind=kind;const K=QK(qocKind),a=
       const pd=e.target.closest("[data-qocpdf]");if(pd){qocPDF(qocProc,pd.dataset.qocpdf,pd,qocKind);return}
       const im=e.target.closest(".qoc-g img");if(im&&im.src.startsWith("data:")){const w=window.open();if(w){w.document.write('<title>Foto</title><body style="margin:0;background:#111;display:grid;place-items:center;min-height:100vh"><img src="'+im.src+'" style="max-width:100%;max-height:100vh">')}return}
       const d=e.target.closest("[data-qocdel]");if(d){if(!armDelete(d))return;qocDel(d.dataset.qocdel)}})}
-  const L=a.ocorr||[];
+  const L=a.ocorr||[],qua=K.k==="qua";
+  qocAlvo=E&&E.alvo?{...E.alvo}:null;qocTiles=qua?QCH.map(([c])=>({pos:c.slice(-1),chassi:a[c]||"",tipo:a[chTp(c)]||"",ano:a[chAn(c)]||"",cor:a[chCo(c)]||""})).filter(t=>t.chassi||alvoX(t)):[];
   m.innerHTML=`<form id="qocForm" style="padding:22px 24px;display:flex;flex-direction:column;gap:16px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
       <div style="display:flex;gap:12px;align-items:center">${QOC_IC(34)}<div><div class="eyebrow">${E?"Editando observação de "+esc(dBRs(E.data)):"Registro de ocorrência"} · Processo ${esc(a.proc)}</div><h2 style="font-size:19px;margin-top:2px">${esc(a.nome||"Requerente")}</h2></div></div>
@@ -2516,7 +2528,8 @@ function qocOpen(p,keep,kind,editId){if(kind)qocKind=kind;const K=QK(qocKind),a=
     <div class="form">
       <label>Data do ocorrido<input type="date" id="qocData" required value="${E?esc(E.data):hojeISO()}"></label>
       <label>Horário<input type="time" id="qocHora" value="${E?esc(E.hora||""):agoraHM()}"></label>
-      ${K.k==="qua"?`<datalist id="qocChL">${QCH.filter(([c])=>a[c]).map(([c,l])=>`<option value="${esc(a[c])}">${l}${chExt(a,c)?" · "+esc(chExt(a,c)):""}</option>`).join("")}</datalist>`:""}<label>Chassi do ${K.veic}<input id="qocChassi" list="qocChL" placeholder="Número do chassi" autocomplete="off" style="text-transform:uppercase" value="${esc(E?E.chassi||"":(L[0]&&L[0].chassi)||"")}"></label>
+      ${qocTiles.length?`<div class="full" role="group" aria-labelledby="qocAlvoH" style="display:grid;gap:6px"><span id="qocAlvoH" style="font-size:12.5px;font-weight:700;color:var(--muted)">Qual quadriciclo foi? (opcional)</span><div class="qal" id="qocAlvos">${qocTiles.map((t,i)=>`<button type="button" class="qal-t" data-qocalvo="${i}" aria-pressed="false"><small>Chassi ${t.pos}${t.pos==="A"?' <span class="qch-g">GUIA</span>':""}<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#DC2626"/><path d="M7 12.5l3.3 3.3L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></small><b>${esc(t.chassi||"Sem número")}</b>${alvoX(t)?`<span>${esc(alvoX(t))}</span>`:""}</button>`).join("")}</div><small class="t2" style="font-size:11.5px">Toque para marcar. Toque de novo para desmarcar.</small></div>`:""}
+      ${K.k==="qua"?`<datalist id="qocChL">${QCH.filter(([c])=>a[c]).map(([c,l])=>`<option value="${esc(a[c])}">${l}${chExt(a,c)?" · "+esc(chExt(a,c)):""}</option>`).join("")}</datalist>`:""}<label>Chassi do ${K.veic}<input id="qocChassi" list="qocChL" placeholder="Número do chassi" autocomplete="off" style="text-transform:uppercase" value="${esc(E?E.chassi||"":!qua&&L[0]&&L[0].chassi||"")}"></label>
       <label>Nome do fiscal<input id="qocFiscal" required placeholder="Fiscal que constatou" autocomplete="off" value="${esc(E?E.fiscal||"":(L[0]&&L[0].fiscal)||SESS.me&&SESS.me.nome||"")}"></label>
       <label>Matrícula / ID funcional<input id="qocMat" placeholder="Opcional" autocomplete="off" value="${esc(E?E.matricula||"":(L[0]&&L[0].matricula)||"")}"></label>
       <label>Local<input id="qocLocal" placeholder="Ex.: Praia Grande, próximo ao quiosque" autocomplete="off" value="${E?esc(E.local||""):""}"></label>
@@ -2528,10 +2541,10 @@ function qocOpen(p,keep,kind,editId){if(kind)qocKind=kind;const K=QK(qocKind),a=
     <div style="display:flex;gap:8px"><button class="btn pri" type="submit" style="justify-content:center;flex:1">${I(IC.check)}${E?"Salvar alterações":"Salvar observação"}</button>${E?`<button class="btn" type="button" data-qocx>Cancelar edição</button>`:""}</div>
     <div><div class="eyebrow" style="margin-bottom:8px">Histórico de observações (${L.length})</div>
       <div style="display:grid;gap:8px">${L.length?L.map(o=>`<div class="qoc-it${o.id===qocEdit?" qoc-ed":""}"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}${o.hora?" às "+esc(o.hora):""}</span><span style="display:flex;gap:6px"><button type="button" class="btn sm" data-qocpdf="${esc(o.id)}">${I(IC.dl)}PDF</button><button type="button" class="btn sm" data-qocedit="${esc(o.id)}">Editar</button><button type="button" class="btn sm ghost danger" data-qocdel="${esc(o.id)}">Excluir</button></span></div>
-        ${o.fiscal||o.chassi||o.local?`<small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",o.chassi?"<b>Chassi:</b> "+esc(o.chassi):"",o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>`:""}
+        ${o.fiscal||o.chassi||o.alvo||o.local?`<small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",alvoHTML(a,o),o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>`:""}
         <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}${qocArqBtns(o)}
         <small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}${o.editadoEm?` · editado por ${esc(o.editadoNome||o.editadoPor||"—")} em ${new Date(o.editadoEm).toLocaleString("pt-BR")}`:""}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada.</div>`}</div></div></form>`;
-  qocThumbs();qocArqList();qocFill(m);
+  if(qua)alvoPinta();qocThumbs();qocArqList();qocFill(m);
   m.classList.add("on");$("#scrim").classList.add("on");if(!keep)setTimeout(()=>{const t=$("#qocMot");if(t)t.focus()},60)}
 /* Lê e grava a lista de observações numa transação: duas pessoas registrando ao mesmo tempo não apagam o registro uma da outra */
 const ocOrd=L=>L.sort((x,y)=>String(y.data+(y.hora||"")).localeCompare(String(x.data+(x.hora||"")))||y.em-x.em);
@@ -2540,7 +2553,7 @@ async function dbOcorr(K,proc,fn){let L;
     L=await SESS.db.runTransaction(async t=>{const s=await t.get(ref);if(!s.exists)throw new Error("o processo foi excluído ou renumerado por outra pessoa");const n=fn(structuredClone(s.data().ocorr||[]));t.update(ref,{ocorr:n});return n})}
   const a=K.L.find(x=>x.proc===proc);if(a)a.ocorr=L||fn(a.ocorr||[])}
 async function qocSave(btn){const K=QK(qocKind),a=K.L.find(x=>x.proc===qocProc);if(!a)return;
-  const data=$("#qocData").value,hora=$("#qocHora").value,chassi=$("#qocChassi").value.trim().toUpperCase(),local=$("#qocLocal").value.trim(),motivo=$("#qocMot").value.trim(),fiscal=$("#qocFiscal").value.trim(),matricula=$("#qocMat").value.trim();
+  const data=$("#qocData").value,hora=$("#qocHora").value,chassi=$("#qocChassi").value.trim().toUpperCase(),local=$("#qocLocal").value.trim(),motivo=$("#qocMot").value.trim(),fiscal=$("#qocFiscal").value.trim(),matricula=$("#qocMat").value.trim(),alvo=K.k==="qua"&&qocAlvo?{...qocAlvo}:null,comAlvo=K.k==="qua"?{alvo}:{},chTx=alvoTxt({alvo,chassi})||"—";
   if(!data||!motivo||!fiscal){toast("Informe a data, o nome do fiscal e o motivo");return}
   btn&&(btn.disabled=true);
   try{const E=qocEdit&&(a.ocorr||[]).find(x=>x.id===qocEdit),id=E?E.id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),suf=E?"-e"+Date.now().toString(36):"",fotos=E?[...qocKeepF]:[];
@@ -2550,25 +2563,26 @@ async function qocSave(btn){const K=QK(qocKind),a=K.L.find(x=>x.proc===qocProc);
       if(SESS.db)for(let n=0;n<partes;n++)await SESS.db.doc("qocfoto/"+aid+"-"+(n+1)).set({tipo:K.k,proc:a.proc,oc:id,arq:true,nome:f.nome,parte:n+1,partes,b64:f.b64.slice(n*QOC_PARTE,(n+1)*QOC_PARTE),por:SESS.me.email,em:Date.now()});
       arqs.push({id:aid,nome:f.nome,tam:f.tam,partes})}
     if(E){const antes={...E},campos=[["data","Data"],["hora","Horário"],["chassi","Chassi"],["local","Local"],["fiscal","Fiscal"],["matricula","Matrícula"],["motivo","Motivo"]].filter(([k])=>String(antes[k]||"")!==String({data,hora,chassi,local,fiscal,matricula,motivo}[k]||"")).map(([k,c])=>({c,a:k==="data"?dBRs(antes[k]):antes[k]||"—",d:k==="data"?dBRs({data}[k]):({hora,chassi,local,fiscal,matricula,motivo}[k]||"—")}));
+      if(alvoL(antes.alvo)!==alvoL(alvo))campos.push({c:"Quadriciclo alvo",a:alvoL(antes.alvo)||"—",d:alvoL(alvo)||"—"});
       const rmF=(E.fotos||[]).filter(f=>!fotos.includes(f)),rmA=(E.arqs||[]).filter(f=>!arqs.some(x=>x.id===f.id));
       if(rmF.length||qocNovas.length)campos.push({c:"Fotos",a:String((E.fotos||[]).length),d:String(fotos.length)});if(rmA.length||qocArqs.length)campos.push({c:"PDFs anexados",a:String((E.arqs||[]).length),d:String(arqs.length)});
-      const novo={data,hora,chassi,local,motivo,fiscal,matricula,fotos,arqs,editadoPor:SESS.me.email,editadoNome:SESS.me.nome||"",editadoEm:Date.now()};
+      const novo={...comAlvo,data,hora,chassi,local,motivo,fiscal,matricula,fotos,arqs,editadoPor:SESS.me.email,editadoNome:SESS.me.nome||"",editadoEm:Date.now()};
       await dbOcorr(K,a.proc,L=>{const x=L.find(x=>x.id===id);if(!x)throw new Error("a observação foi excluída por outra pessoa");Object.assign(x,novo);return ocOrd(L)});
       rmF.forEach(f=>{delete QOCF[f];dbDel("qocfoto",f)});rmA.forEach(f=>{for(let n=1;n<=(f.partes||1);n++)dbDel("qocfoto",f.id+"-"+n)});
-      logAct(K.cat,"Editou observação",a.proc,a.nome+" · "+dBRs(data)+" · "+(campos.length?"Alterou: "+campos.map(x=>x.c).join(", "):"Nenhum campo mudou"),null,{campos,snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length,"PDFs anexados":arqs.length}});
+      logAct(K.cat,"Editou observação",a.proc,a.nome+" · "+dBRs(data)+" · "+(campos.length?"Alterou: "+campos.map(x=>x.c).join(", "):"Nenhum campo mudou"),null,{campos,snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chTx,"Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length,"PDFs anexados":arqs.length}});
       qocNovas=[];qocArqs=[];qocEdit=null;licRefresh(K.k);qocOpen(a.proc);toast("Observação atualizada no processo "+a.proc);return}
-    const o={id,data,hora,chassi,local,motivo,fiscal,matricula,fotos,arqs,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
+    const o={...comAlvo,id,data,hora,chassi,local,motivo,fiscal,matricula,fotos,arqs,por:SESS.me.email,porNome:SESS.me.nome||"",em:Date.now()};
     await dbOcorr(K,a.proc,L=>ocOrd([o,...L]));
-    logAct(K.cat,"Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chassi||"—","Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length,"PDFs anexados":arqs.length}});
+    logAct(K.cat,"Registrou observação",a.proc,a.nome+" · "+dBRs(data)+(hora?" "+hora:"")+" · "+motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(data),"Horário":hora||"—","Chassi":chTx,"Local":local||"—","Fiscal":fiscal+(matricula?" ("+matricula+")":""),"Motivo":motivo,"Fotos":fotos.length,"PDFs anexados":arqs.length}});
     qocNovas=[];qocArqs=[];licRefresh(K.k);qocOpen(a.proc);toast("Observação registrada no processo "+a.proc)}
   catch(e){toast("Não consegui salvar a observação ("+(e&&e.code||e&&e.message||"erro")+")")}
   finally{btn&&(btn.disabled=false)}}
 async function qocDel(id,p,kind,semJanela){if(p)qocProc=p;if(kind)qocKind=kind;const K=QK(qocKind),a=K.L.find(x=>x.proc===qocProc);if(!a||!a.ocorr)return;const o=a.ocorr.find(x=>x.id===id);if(!o)return;
   try{await dbOcorr(K,a.proc,L=>L.filter(x=>x.id!==id))}catch(e){toast("Não consegui excluir a observação ("+(e&&e.code||e&&e.message||"erro")+")");return}
   (o.fotos||[]).forEach(f=>{delete QOCF[f];dbDel("qocfoto",f)});(o.arqs||[]).forEach(f=>{for(let n=1;n<=(f.partes||1);n++)dbDel("qocfoto",f.id+"-"+n)});
-  logAct(K.cat,"Excluiu observação",a.proc,a.nome+" · "+dBRs(o.data)+" · "+o.motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(o.data),"Horário":o.hora||"—","Chassi":o.chassi||"—","Motivo":o.motivo,"Fotos":(o.fotos||[]).length}});
+  logAct(K.cat,"Excluiu observação",a.proc,a.nome+" · "+dBRs(o.data)+" · "+o.motivo,null,{snapshot:{"Processo":a.proc,"Requerente":a.nome,"Data":dBRs(o.data),"Horário":o.hora||"—","Chassi":alvoTxt(o)||"—","Motivo":o.motivo,"Fotos":(o.fotos||[]).length}});
   if(qocEdit===id)qocEdit=null;licRefresh(K.k);if(!semJanela)qocOpen(a.proc,true);toast("Observação excluída")}
-async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.fiscal,o.matricula,o.por,o.em,...(o.arqs||[]).map(f=>f.nome+":"+f.tam),...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
+async function qocHash(o,imgs){try{const t=new TextEncoder().encode([o.id,o.data,o.hora,o.chassi,o.local,o.motivo,o.fiscal,o.matricula,o.por,o.em,...(o.arqs||[]).map(f=>f.nome+":"+f.tam),...(o.alvo?[alvoL(o.alvo),alvoX(o.alvo)]:[]),...imgs].join("|"));const h=await crypto.subtle.digest("SHA-256",t);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase()}catch(_){return ""}}
 async function qocPDF(p,id,btn,kind){const K=QK(kind||"qua"),a=K.L.find(x=>x.proc===p),o=a&&(a.ocorr||[]).find(x=>x.id===id);if(!o)return;
   if(!window.jspdf){toast("Gerador de PDF ainda carregando. Tente de novo em instantes");return}
   btn&&(btn.disabled=true);
@@ -2585,7 +2599,7 @@ async function qocPDF(p,id,btn,kind){const K=QK(kind||"qua"),a=K.L.find(x=>x.pro
     doc.setTextColor(...ink);doc.setFontSize(16);doc.text(num,M,y+8);
     doc.setFontSize(9);const st=a.revogada?"REVOGADA":String(a.obs||"").toUpperCase(),sw=doc.getTextWidth(st)+8;doc.setFillColor(...(a.revogada||a.obs==="Cancelado"?red:a.obs==="Completo"?[17,144,90]:[184,116,4]));doc.roundedRect(W-M-sw,y+2.5,sw,7.5,3.5,3.5,"F");doc.setTextColor(255,255,255);doc.text(st,W-M-sw/2,y+7.6,{align:"center"});
     y+=16;doc.setDrawColor(...line);doc.setLineWidth(.3);doc.line(M,y,W-M,y);y+=7;
-    const F=[["Processo",a.proc],["Requerente",a.nome],["CADASTUR (CNPJ)",a.cadastur?fmtCnpj(a.cadastur):"—"],["Chassi do "+K.veic,o.chassi||"Não informado"],["Data do ocorrido",dBRs(o.data)],["Horário",o.hora||"Não informado"],["Local",o.local||"Não informado"],["Código do selo (QR)",a.code||"—"],["Fiscal responsável",o.fiscal||"Não informado"],["Matrícula / ID funcional",o.matricula||"Não informado"],["Registrado por",(o.porNome?o.porNome+" · ":"")+(o.por||"")],["Registrado no sistema em",dBR(new Date(o.em))]];
+    const F=[["Processo",a.proc],["Requerente",a.nome],["CADASTUR (CNPJ)",a.cadastur?fmtCnpj(a.cadastur):"—"],["Chassi do "+K.veic,o.alvo?[alvoL(o.alvo)+(o.chassi?" · "+o.chassi:""),alvoX(o.alvo)].filter(Boolean).join("\n"):o.chassi||"Não informado"],["Data do ocorrido",dBRs(o.data)],["Horário",o.hora||"Não informado"],["Local",o.local||"Não informado"],["Código do selo (QR)",a.code||"—"],["Fiscal responsável",o.fiscal||"Não informado"],["Matrícula / ID funcional",o.matricula||"Não informado"],["Registrado por",(o.porNome?o.porNome+" · ":"")+(o.por||"")],["Registrado no sistema em",dBR(new Date(o.em))]];
     const cw=(W-2*M-8)/2;
     for(let i=0;i<F.length;i+=2){let h=0;[0,1].forEach(j=>{const f=F[i+j];if(!f)return;const xx=M+j*(cw+8);doc.setFont("helvetica","bold");doc.setFontSize(7.5);doc.setTextColor(...gray);doc.text(f[0].toUpperCase(),xx,y);doc.setFont("helvetica","normal");doc.setFontSize(10.5);doc.setTextColor(...ink);const v=doc.splitTextToSize(String(f[1]||"—"),cw);doc.text(v,xx,y+5);h=Math.max(h,v.length*4.6)});y+=h+7}
     const page=()=>{doc.addPage();head();y=52};
@@ -2684,7 +2698,7 @@ function licPage(k){const K=QK(k),pp=k==="bug"?bugPageProc:quaPageProc,a=K.L.fin
     ${k==="qua"?`<div id="qpDocs" style="margin-top:14px"><div class="eyebrow" style="margin-bottom:6px">Documentos</div>${QDOC.map(([d,l])=>chip(l,a[d])).join("")}</div>`:""}</section>
   <section class="card s8"><div class="card-h"><div><h2>Observações / ocorrências (${L.length})</h2><p>Infrações e ocorrências registradas para este processo, com fotos e PDF</p></div></div>
     <div id="qpOcs" style="display:grid;gap:10px">${L.length?L.map(o=>`<div class="qoc-it"><div class="qoc-d"><span style="display:flex;gap:6px;align-items:center">${QOC_IC(14)}${esc(dBRs(o.data))}${o.hora?" às "+esc(o.hora):""}</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn sm" data-qppdf="${esc(o.id)}">${I(IC.dl)}PDF</button><button type="button" class="btn sm" data-qpedit="${esc(o.id)}">Editar</button><button type="button" class="btn sm ghost danger" data-qpdel="${esc(o.id)}">Excluir</button></span></div>
-      <small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",o.chassi?"<b>Chassi:</b> "+esc(o.chassi):"",o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>
+      <small style="font-size:12px;color:var(--fg)">${[o.fiscal?"<b>Fiscal:</b> "+esc(o.fiscal)+(o.matricula?" ("+esc(o.matricula)+")":""):"",alvoHTML(a,o),o.local?"<b>Local:</b> "+esc(o.local):""].filter(Boolean).join(" · ")}</small>
       <p>${esc(o.motivo)}</p>${(o.fotos||[]).length?`<div class="qoc-g">${o.fotos.map(f=>`<div class="qoc-th"><img data-qocf="${esc(f)}" alt="Carregando foto…"></div>`).join("")}</div>`:""}${qocArqBtns(o)}
       <small>Registrado por ${esc(o.porNome||o.por||"—")} em ${new Date(o.em).toLocaleString("pt-BR")}${o.editadoEm?` · editado por ${esc(o.editadoNome||o.editadoPor||"—")} em ${new Date(o.editadoEm).toLocaleString("pt-BR")}`:""}</small></div>`).join(""):`<div class="empty">Nenhuma observação registrada para este processo.</div>`}</div></section>
   <section class="card s4${cx}"><div class="card-h"><div><h2>Etiqueta</h2><p>Selo de identificação do processo</p></div></div><div style="width:100%;max-width:380px;margin:8px auto">${K.sticker(a)}</div></section>${k==="qua"?`<div class="lp-all"><button type="button" class="btn" id="lpAll">${lpAll===a.proc?"Mostrar menos":"Mais opções e dados"}</button></div>`:""}</div>`}
