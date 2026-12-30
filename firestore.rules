@@ -39,6 +39,7 @@ service cloud.firestore {
     match /qua/{id}        { allow read, write: if active(); }
     match /bug/{id}        { allow read, write: if active(); }
     match /qocfoto/{id}    { allow read, write: if active(); } // fotos das observações do quadriciclo (uma por documento)
+    match /qcons/{id}      { allow read: if active(); allow create, update: if active() && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t is number; } // última vez que cada processo de quadriciclo foi aberto
     match /doc/{id}        { allow read, write: if active(); }
     match /log/{id}        { allow read: if active() && myEmail() == 'secmobilidadeurbana@gmail.com'; allow create: if active(); allow update, delete: if false; }
 

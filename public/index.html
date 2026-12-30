@@ -662,6 +662,7 @@ html:not(.cel) .qhits:not([hidden]){grid-template-columns:minmax(0,1fr)}
 .qh-i{display:grid;gap:4px;width:100%;min-width:0;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer;overflow-wrap:anywhere}
 .qh-i:is(:hover,:focus-visible,:active){border-color:var(--accent)}
 .qh-t{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
+.qcn{display:block;text-align:left}.qcn[hidden]{display:none}.qcn .pill{background:#0E7490;border-color:#0E7490;color:#fff}
 .qh-go{font-size:12.5px;font-weight:700;color:var(--accent-strong)}
 @media (max-width:440px){.kpis{grid-template-columns:1fr 1fr;gap:12px}.stat-row{grid-template-columns:1fr 1fr;gap:12px}.grid{gap:14px}.kv{grid-template-columns:1fr 1fr 1fr}}
 
@@ -2069,6 +2070,7 @@ function subscribe(){
   SUBS.push(db.collection("aut").onSnapshot(s=>{AUT.length=0;s.docs.forEach(d=>AUT.push(structuredClone(d.data())));AUT.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=AUT.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1!==autNext&&!autSel){autNext=mx+1;const n=$("#aNum");if(n)n.value=autNext}else if(mx+1>autNext)autNext=mx+1;refreshData();fbAuto()},()=>{}));
   SUBS.push(db.collection("bug").onSnapshot(s=>{BUG.length=0;s.docs.forEach(d=>BUG.push(structuredClone(d.data())));refreshData();fbAuto()},()=>{}));
   SUBS.push(db.collection("qua").onSnapshot(s=>{QUA.length=0;s.docs.forEach(d=>QUA.push(structuredClone(d.data())));refreshData();fbAuto()},()=>{}));
+  SUBS.push(db.collection("qcons").where("t",">",Date.now()-consTTL).onSnapshot(s=>{CONS.clear();s.docs.forEach(d=>CONS.set(d.id,d.data().t));consDraw()},()=>{}));
   SUBS.push(db.doc("config/documentos").onSnapshot(s=>{const c=s.exists&&s.data()||{};DOCCFG.pt=c.pt||"";DOCCFG.no=c.no||"";docDicasShow()},()=>{}));
   SUBS.push(db.collection("doc").onSnapshot(s=>{DOCS.length=0;s.docs.forEach(d=>DOCS.push(structuredClone(d.data())));refreshData()},()=>{}));
   SUBS.push(db.collection("tl").onSnapshot(s=>{TL.length=0;s.docs.forEach(d=>TL.push(structuredClone(d.data())));TL.sort((a,b)=>(b.emitida||0)-(a.emitida||0));const mx=TL.reduce((m,a)=>Math.max(m,parseInt(a.num)||0),0);if(mx+1>tlNext){tlNext=mx+1;const n=$("#tNum");if(n&&!tlSel)n.value=tlNext}refreshData();fbAuto()},()=>{}));
@@ -2079,7 +2081,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v130";window.APPV=APPV;
+const APPV="v131";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2093,7 +2095,7 @@ async function initStore(){
   firebase.initializeApp(FBCFG);FA=firebase.auth();const db=firebase.firestore();db.settings({ignoreUndefinedProperties:true});SESS.db=db;
   showLogin();FA.onAuthStateChanged(onAuth);
 }
-function unsubAll(){SUBS.forEach(f=>{try{f()}catch(_){}});SUBS=[];OS.length=0;AUT.length=0;TL.length=0;QUA.length=0;BUG.length=0;LOG.length=0;SESS.users=[]}
+function unsubAll(){SUBS.forEach(f=>{try{f()}catch(_){}});SUBS=[];OS.length=0;AUT.length=0;TL.length=0;QUA.length=0;BUG.length=0;LOG.length=0;CONS.clear();SESS.users=[]}
 async function onAuth(user){
   if(!user){unsubAll();SESS.me=null;$("#login").dataset.mode="";showLogin(SESS.msg||"");SESS.msg="";return}
   const email=String(user.email||"").toLowerCase(),db=SESS.db;
@@ -2429,16 +2431,26 @@ function quaMatch(txt){const q=noAcc(txt.trim()).toLowerCase(),d=/^[\d.\/\s-]+$/
 function quaRank(txt){const q=txt.trim().replace(/[\s.\/-]+/g,"-").replace(/^0+(?=\d)/,"");if(!/^\d+(-\d*)?$/.test(q))return ()=>0;const d=q.replace("-","");
   return a=>{const p=String(a.proc||"").trim().replace(/[\s.\/-]+/g,"-").replace(/^0+(?=\d)/,""),n=p.split("-")[0];return q===n||q===p||d===p.replace("-","")?0:p.startsWith(q)?1:n.includes(q)?2:3}}
 const quaSort=(L,txt)=>{const k=quaRank(txt);return sortList(L,"qua").map(a=>[k(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
+/* Recém-consultado: abrir um processo de quadriciclo marca a hora em qcons, para toda a equipe (sem gravar quem abriu). O aviso some CONS_H horas depois da última abertura.
+   Fica fora do documento do processo para não redesenhar as telas dos outros computadores; por isso só os avisos são atualizados aqui */
+const CONS=new Map(),CONS_H=24,consTTL=CONS_H*36e5;
+function consTxt(p){const t=CONS.get(quaKey(p));if(!t)return "";const d=Math.max(0,Date.now()-t);if(d>=consTTL)return "";const m=Math.floor(d/6e4);
+  return "Recém-consultado · "+(m<1?"agora mesmo":m<60?"há "+m+" min":"há "+Math.floor(m/60)+" h")}
+const consTag=a=>{const t=consTxt(a.proc);return `<span class="qcn" data-cons="${esc(a.proc)}" title="Fica visível por ${CONS_H} horas depois da última vez que o processo foi aberto"${t?"":" hidden"}><span class="pill">${t}</span></span>`};
+function consDraw(){document.querySelectorAll("[data-cons]").forEach(e=>{const t=consTxt(e.dataset.cons);e.hidden=!t;const b=e.firstElementChild;if(b.textContent!==t)b.textContent=t})}
+function consMark(){const m=location.hash.match(/^#qua\/(.+)$/);if(!m||!SESS.me)return;let p=m[1];try{p=decodeURIComponent(p)}catch(_){}
+  if(!QUA.some(a=>a.proc===p))return;const t=Date.now();CONS.set(quaKey(p),t);if(SESS.db)SESS.db.doc("qcons/"+quaKey(p)).set({t}).catch(()=>{})}
+window.addEventListener("hashchange",consMark);setInterval(consDraw,15000);
 const quaFind=txt=>txt.trim()?quaSort(QUA.filter(quaMatch(txt)),txt):[];
 /* Cartão enxuto: processo, situação e nome; o chassi só aparece quando foi ele que bateu com a busca */
 function quaHitsHTML(txt){const L=quaFind(txt),M=chIdx(),max=20,q=noAcc(txt.trim()).toLowerCase();
   return `<div class="qh-n">${L.length?`<b>${nf(L.length)}</b> resultado${L.length>1?"s":""}`:`Nenhum quadriciclo encontrado para <b>${esc(txt.trim())}</b>`}</div>`+L.slice(0,max).map(a=>{const n=(a.ocorr||[]).length,ch=QCH.filter(([c])=>[a[c],a[chTp(c)]].some(v=>v&&noAcc(v).toLowerCase().includes(q)));
     if(!isCel()){const cel=(l,v)=>`<span><small>${l}</small><b${v?"":' class="no"'}>${esc(v||"Não informado")}</b></span>`,u=(a.ocorr||[])[0];
       return `<button type="button" class="qh-i full" data-quahit="${esc(a.proc)}"><span class="qh-t"><b class="num">${esc(a.proc)}</b><span class="t1">${esc(a.nome)}</span><span class="pill ${a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></span>
-        <span class="qh-x">${cel("CADASTUR (CNPJ)",a.cadastur&&fmtCnpj(a.cadastur))}${QCH.map(([c,l])=>cel(l,chTudo(a,c))).join("")}</span>${defTag(a)}
+        <span class="qh-x">${cel("CADASTUR (CNPJ)",a.cadastur&&fmtCnpj(a.cadastur))}${QCH.map(([c,l])=>cel(l,chTudo(a,c))).join("")}</span>${consTag(a)}${defTag(a)}
         <span class="qh-d">${QDOC.map(([k,l])=>`<span class="pill ${quaOk(a[k])?"p-ok":/^n/i.test(String(a[k]||""))?"p-crit":"p-cancel"}">${l}: ${esc(a[k]||"—")}</span>`).join("")}</span>
         ${n?`<span class="qoc-tag" style="margin:0">${QOC_IC(13)}${n} observaç${n>1?"ões":"ão"} · última ${esc(dBRs(u.data))}: ${esc(String(u.motivo||"").slice(0,140))}${String(u.motivo||"").length>140?"…":""}</span>`:""}${chTag(a,M)}<span class="qh-go">Abrir processo ›</span></button>`}
-    return `<button type="button" class="qh-i" data-quahit="${esc(a.proc)}"><span class="qh-t"><b class="num">${esc(a.proc)}</b><span class="pill ${a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></span><span class="t1">${esc(a.nome)}</span>${ch.map(([c,l])=>`<span class="t2">${esc(l)}: <b>${esc(chTudo(a,c))}</b></span>`).join("")}${defTag(a)}${n?`<span class="qoc-tag">${QOC_IC(13)}${n} observaç${n>1?"ões":"ão"}</span>`:""}${chTag(a,M)}</button>`}).join("")+(L.length>max?`<div class="t2">Mostrando os ${max} primeiros. Digite mais para refinar a busca.</div>`:"")}
+    return `<button type="button" class="qh-i" data-quahit="${esc(a.proc)}"><span class="qh-t"><b class="num">${esc(a.proc)}</b><span class="pill ${a.revogada||a.obs==="Cancelado"?"p-crit":a.obs==="Completo"?"p-ok":"p-aberta"}">${a.revogada?"Revogada":esc(a.obs)}</span></span><span class="t1">${esc(a.nome)}</span>${ch.map(([c,l])=>`<span class="t2">${esc(l)}: <b>${esc(chTudo(a,c))}</b></span>`).join("")}${consTag(a)}${defTag(a)}${n?`<span class="qoc-tag">${QOC_IC(13)}${n} observaç${n>1?"ões":"ão"}</span>`:""}${chTag(a,M)}</button>`}).join("")+(L.length>max?`<div class="t2">Mostrando os ${max} primeiros. Digite mais para refinar a busca.</div>`:"")}
 function quaHits(){const el=$("#quaHits");if(!el)return;const on=!!QF.q.trim();el.hidden=!on;el.innerHTML=on?quaHitsHTML(QF.q):""}
 /* ---------- Tela inicial do celular ---------- */
 let PQ="",pesqY=null,licFrom="";
