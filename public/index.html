@@ -2081,7 +2081,7 @@ function subscribe(){
   if(isOwner())SUBS.push(db.collection("log").orderBy("t","desc").limit(800).onSnapshot(s=>{LOG.length=0;s.docs.forEach(d=>LOG.push(structuredClone(d.data())));refreshData()},()=>{}));
 }
 const FBCFG={apiKey:"AIzaSyBZLA8D7tpFR9RZurhLJxJTHcmlmTF0-kA",authDomain:"mobilidade-arraial.firebaseapp.com",projectId:"mobilidade-arraial",storageBucket:"mobilidade-arraial.firebasestorage.app",messagingSenderId:"747534295674",appId:"1:747534295674:web:5169da6724a357d36891c3"};
-const APPV="v131";window.APPV=APPV;
+const APPV="v132";window.APPV=APPV;
 const ADMIN_EMAIL="secmobilidadeurbana@gmail.com";
 let FA=null,SUBS=[];
 function authErr(e){const c=e&&e.code||"";
@@ -2431,11 +2431,11 @@ function quaMatch(txt){const q=noAcc(txt.trim()).toLowerCase(),d=/^[\d.\/\s-]+$/
 function quaRank(txt){const q=txt.trim().replace(/[\s.\/-]+/g,"-").replace(/^0+(?=\d)/,"");if(!/^\d+(-\d*)?$/.test(q))return ()=>0;const d=q.replace("-","");
   return a=>{const p=String(a.proc||"").trim().replace(/[\s.\/-]+/g,"-").replace(/^0+(?=\d)/,""),n=p.split("-")[0];return q===n||q===p||d===p.replace("-","")?0:p.startsWith(q)?1:n.includes(q)?2:3}}
 const quaSort=(L,txt)=>{const k=quaRank(txt);return sortList(L,"qua").map(a=>[k(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])};
-/* Recém-consultado: abrir um processo de quadriciclo marca a hora em qcons, para toda a equipe (sem gravar quem abriu). O aviso some CONS_H horas depois da última abertura.
+/* Última consulta: abrir um processo de quadriciclo marca a hora em qcons, para toda a equipe (sem gravar quem abriu). O aviso some CONS_H horas depois da última abertura.
    Fica fora do documento do processo para não redesenhar as telas dos outros computadores; por isso só os avisos são atualizados aqui */
 const CONS=new Map(),CONS_H=24,consTTL=CONS_H*36e5;
 function consTxt(p){const t=CONS.get(quaKey(p));if(!t)return "";const d=Math.max(0,Date.now()-t);if(d>=consTTL)return "";const m=Math.floor(d/6e4);
-  return "Recém-consultado · "+(m<1?"agora mesmo":m<60?"há "+m+" min":"há "+Math.floor(m/60)+" h")}
+  return "Última consulta · "+(m<1?"agora mesmo":m<60?"há "+m+" min":"há "+Math.floor(m/60)+" h")}
 const consTag=a=>{const t=consTxt(a.proc);return `<span class="qcn" data-cons="${esc(a.proc)}" title="Fica visível por ${CONS_H} horas depois da última vez que o processo foi aberto"${t?"":" hidden"}><span class="pill">${t}</span></span>`};
 function consDraw(){document.querySelectorAll("[data-cons]").forEach(e=>{const t=consTxt(e.dataset.cons);e.hidden=!t;const b=e.firstElementChild;if(b.textContent!==t)b.textContent=t})}
 function consMark(){const m=location.hash.match(/^#qua\/(.+)$/);if(!m||!SESS.me)return;let p=m[1];try{p=decodeURIComponent(p)}catch(_){}
